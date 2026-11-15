@@ -81,6 +81,27 @@ service cloud.firestore {
         && (resource.data.child == me() || resource.data.parent == me());
     }
 
+    // Encouragement from a parent to an approved child. The child may only
+    // mark it read; either side may remove it.
+    match /sanasiiliCheers/{cheerId} {
+      allow read: if isAuthenticated()
+        && (resource.data.to == me() || resource.data.from == me());
+      allow create: if isAuthenticated()
+        && request.resource.data.from == me()
+        && isGuardianOf(request.resource.data.to)
+        && request.resource.data.keys().hasOnly(['from', 'fromName', 'to', 'text', 'sentAt'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 200
+        && request.resource.data.fromName is string
+        && request.resource.data.fromName.size() <= 60;
+      allow update: if isAuthenticated()
+        && resource.data.to == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt']);
+      allow delete: if isAuthenticated()
+        && (resource.data.to == me() || resource.data.from == me());
+    }
+
     match /sanasiiliDecks/{deckId} {
       allow read, delete: if canManage(resource.data.owner);
       allow create: if canManage(request.resource.data.owner);

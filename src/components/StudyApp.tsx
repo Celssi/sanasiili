@@ -49,6 +49,9 @@ import { QuizSession } from '@/components/QuizSession';
 import { ApplySession } from '@/components/ApplySession';
 import { MaterialScreens } from '@/components/MaterialScreens';
 import { ProgressHub } from '@/components/ProgressHub';
+import { ChildReport } from '@/components/ChildReport';
+import { CheersBanner } from '@/components/CheersBanner';
+import { subscribeCheers, type Cheer } from '@/lib/cheers';
 import { useLearnerData, type LearnerData } from '@/hooks/useLearnerData';
 import { useGame } from '@/hooks/useGame';
 import { LevelPicker } from '@/components/LevelPicker';
@@ -316,17 +319,34 @@ function approvedChildren(account: Account, links: Link[]) {
 function FamilyBanner({
   account,
   links,
+  cheers,
   onOpen,
 }: {
   account: Account;
   links: Link[];
+  cheers: Cheer[];
   onOpen: () => void;
 }) {
   return account.role === 'parent' ? (
     <ParentRequests links={links} />
   ) : (
-    <ChildPendingNotice links={links} onOpen={onOpen} />
+    <>
+      <CheersBanner cheers={cheers} />
+      <ChildPendingNotice links={links} onOpen={onOpen} />
+    </>
   );
+}
+
+/** Cheers sent to a child account; parents receive none. */
+function useCheers(account: Account) {
+  const [cheers, setCheers] = useState<Cheer[]>([]);
+  useEffect(() => {
+    if (account.role !== 'child') return;
+    return subscribeCheers(account.email, 'to', setCheers, err =>
+      console.warn('Cheers unavailable', err)
+    );
+  }, [account.email, account.role]);
+  return cheers;
 }
 
 /** Reminds a child that a parent has not approved the request yet. */
@@ -738,6 +758,7 @@ function GameHub({
   onPolish,
   onLevel,
   onGoal,
+  onReport,
 }: {
   learner: LearnerData;
   isOwn: boolean;
@@ -746,6 +767,7 @@ function GameHub({
   onPolish?: (kind: 'deck' | 'material', id: string) => void;
   onLevel: (level: number) => void;
   onGoal?: (goal: number) => void;
+  onReport?: () => void;
 }) {
   const game = useGame({
     data: learner,
@@ -755,7 +777,14 @@ function GameHub({
     onLevel,
   });
   if (!game) return null;
-  return <ProgressHub {...game} learnerName={learnerName} onGoal={onGoal} />;
+  return (
+    <ProgressHub
+      {...game}
+      learnerName={learnerName}
+      onGoal={onGoal}
+      onReport={onReport}
+    />
+  );
 }
 
 /** Word lists: a spinner while loading, then the deck screens. */
@@ -783,29 +812,110 @@ function DeckArea({
   );
 }
 
+/**
+ * Family links and whose lists are on screen. Falls back to the own lists
+ * if a parent link is removed meanwhile.
+ */
+function useFamily(account: Account) {
+  const email = account.email;
+  // Parents see their links as parent; children see theirs as child.
+  const [links, setLinks] = useState<Link[]>([]);
+  const [chosenOwner, setOwner] = useState(email);
+  useEffect(
+    () =>
+      subscribeLinks(email, account.role, setLinks, err =>
+        console.warn('Family links unavailable', err)
+      ),
+    [email, account.role]
+  );
+  const children = approvedChildren(account, links);
+  const child = children.find(item => item.email === chosenOwner) ?? null;
+  const owner = child?.email ?? email;
+  return {
+    links,
+    children,
+    child,
+    owner,
+    managed: child ? nameForms(child.name) : null,
+    isOwn: owner === email,
+    // A child with an approved parent leaves level and goal to the parent.
+    levelLocked:
+      owner === email &&
+      account.role === 'child' &&
+      links.some(link => link.status === 'approved'),
+    setOwner,
+  };
+}
+
+/** Saves a level or weekly goal and shows it at once. */
+function settingsChanger(
+  learner: LearnerData & {
+    setSettings: (settings: LearnerData['settings']) => void;
+  },
+  email: string
+) {
+  return (patch: { level?: number; weeklyGoal?: number }) => {
+    learner.setSettings({ ...learner.settings, ...patch });
+    saveSettings({ learner: learner.owner, email, ...patch }).catch(() =>
+      toaster.error({ title: 'Asetuksen tallennus epäonnistui' })
+    );
+  };
+}
+
+/** The weekly report or the family page, when one is open. */
+function overlayScreen(input: {
+  account: Account;
+  links: Link[];
+  learner: LearnerData;
+  report: { child: { email: string; name: string }; forms: NameForms } | null;
+  familyOpen: boolean;
+  onCloseReport: () => void;
+  onCloseFamily: () => void;
+}): ReactNode | null {
+  if (input.report) {
+    return (
+      <ChildReport
+        account={input.account}
+        child={input.report.child}
+        forms={input.report.forms}
+        learner={input.learner}
+        onBack={input.onCloseReport}
+      />
+    );
+  }
+  if (input.familyOpen) {
+    return (
+      <FamilyPage
+        account={input.account}
+        links={input.links}
+        onBack={input.onCloseFamily}
+      />
+    );
+  }
+  return null;
+}
+
 export function StudyApp({ account }: { account: Account }) {
   const { signOut } = useAuth();
   const { isInstallable, installPWA } = usePWA();
   const email = account.email;
-  // Parents see their links as parent; children see theirs as child.
-  const [links, setLinks] = useState<Link[]>([]);
   const [familyOpen, setFamilyOpen] = useState(false);
-  const children = approvedChildren(account, links);
-  const [chosenOwner, setOwner] = useState(email);
-  // Falls back to the own lists if a parent link is removed meanwhile.
-  const child = children.find(item => item.email === chosenOwner);
-  const owner = child ? child.email : email;
-  const managed = child ? nameForms(child.name) : null;
+  const {
+    links,
+    children,
+    child,
+    owner,
+    managed,
+    isOwn,
+    levelLocked,
+    setOwner,
+  } = useFamily(account);
   const learner = useLearnerData(owner);
   const { decks, progress, error } = learner;
   const level = learner.settings.level;
-  const isOwn = owner === email;
-  // A child with an approved parent leaves level and goal to the parent.
-  const levelLocked =
-    isOwn &&
-    account.role === 'child' &&
-    links.some(link => link.status === 'approved');
   const [materialStart, setMaterialStart] = useState<string[] | undefined>();
+  const [reportOpen, setReportOpen] = useState(false);
+  const cheers = useCheers(account);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
   const [view, setView] = useState<View>({ kind: 'list' });
@@ -825,15 +935,7 @@ export function StudyApp({ account }: { account: Account }) {
     window.scrollTo({ top: 0 });
   };
 
-  const changeSettings = (patch: { level?: number; weeklyGoal?: number }) => {
-    learner.setSettings({
-      level: patch.level ?? learner.settings.level,
-      weeklyGoal: patch.weeklyGoal ?? learner.settings.weeklyGoal,
-    });
-    saveSettings({ learner: owner, email, ...patch }).catch(() =>
-      toaster.error({ title: 'Asetuksen tallennus epäonnistui' })
-    );
-  };
+  const changeSettings = settingsChanger(learner, email);
   const changeLevel = (next: number) => changeSettings({ level: next });
 
   const chooseSection = (next: Section) => {
@@ -863,20 +965,14 @@ export function StudyApp({ account }: { account: Account }) {
       onGoal={
         levelLocked ? undefined : weeklyGoal => changeSettings({ weeklyGoal })
       }
+      onReport={child ? () => setReportOpen(true) : undefined}
     />
-  );
-
-  useEffect(
-    () =>
-      subscribeLinks(email, account.role, setLinks, err =>
-        console.warn('Family links unavailable', err)
-      ),
-    [email, account.role]
   );
 
   const switchOwner = (next: string) => {
     if (next === owner) return;
     setOwner(next);
+    setReportOpen(false);
     setSelectedIds([]);
     setSubjectFilter(null);
     navigate({ kind: 'list' });
@@ -890,6 +986,7 @@ export function StudyApp({ account }: { account: Account }) {
         onHome={() => {
           navigate({ kind: 'list' });
           setFamilyOpen(false);
+          setReportOpen(false);
           setMaterialStart(undefined);
           setHomeTick(tick => tick + 1);
         }}
@@ -908,17 +1005,21 @@ export function StudyApp({ account }: { account: Account }) {
         pt={{ base: 5, md: 8 }}
         pb="max(2rem, env(safe-area-inset-bottom))"
       >
-        {familyOpen ? (
-          <FamilyPage
-            account={account}
-            links={links}
-            onBack={() => setFamilyOpen(false)}
-          />
-        ) : (
+        {overlayScreen({
+          account,
+          links,
+          learner,
+          report:
+            reportOpen && child && managed ? { child, forms: managed } : null,
+          familyOpen,
+          onCloseReport: () => setReportOpen(false),
+          onCloseFamily: () => setFamilyOpen(false),
+        }) ?? (
           <>
             <FamilyBanner
               account={account}
               links={links}
+              cheers={cheers}
               onOpen={() => setFamilyOpen(true)}
             />
             {children.length > 0 ? (
@@ -945,7 +1046,10 @@ export function StudyApp({ account }: { account: Account }) {
                 switcher={
                   <>
                     {hub}
-                    <SectionSwitch section={section} onSection={chooseSection} />
+                    <SectionSwitch
+                      section={section}
+                      onSection={chooseSection}
+                    />
                   </>
                 }
                 materials={learner.materials}
@@ -958,7 +1062,10 @@ export function StudyApp({ account }: { account: Account }) {
                 switcher={
                   <>
                     {hub}
-                    <SectionSwitch section={section} onSection={chooseSection} />
+                    <SectionSwitch
+                      section={section}
+                      onSection={chooseSection}
+                    />
                   </>
                 }
                 screen={{

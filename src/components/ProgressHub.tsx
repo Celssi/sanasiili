@@ -13,6 +13,7 @@ import {
 import {
   LuAward,
   LuCheck,
+  LuHeart,
   LuMinus,
   LuPlus,
   LuSparkles,
@@ -340,6 +341,7 @@ export function ProgressHub({
   suggestion,
   learnerName,
   onGoal,
+  onReport,
 }: {
   week: { days: WeekDay[]; active: number; goal: number };
   tasks: DailyTask[];
@@ -354,10 +356,28 @@ export function ProgressHub({
   /** The child's name when a parent is looking, else null. */
   learnerName: string | null;
   onGoal?: (goal: number) => void;
+  /** Opens the weekly report; given when a parent is looking. */
+  onReport?: () => void;
 }) {
   return (
     <Panel p={{ base: 4, md: 5 }} mb={{ base: 5, md: 6 }}>
       <VStack align="stretch" gap={5}>
+        {onReport && learnerName ? (
+          <HStack justify="space-between" gap={3} flexWrap="wrap">
+            <Text fontWeight="semibold">{learnerName}: tämä viikko</Text>
+            <Button
+              size="sm"
+              colorPalette="orange"
+              variant="outline"
+              borderRadius="full"
+              bg="bg.panel"
+              onClick={onReport}
+            >
+              <LuHeart />
+              Viikkoraportti ja kannustus
+            </Button>
+          </HStack>
+        ) : null}
         {suggestion ? (
           <LevelUp suggestion={suggestion} learnerName={learnerName} />
         ) : null}

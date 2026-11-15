@@ -21,6 +21,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Materials: pages are read with `claude-opus-5-5` (`/api/materials/analyze`); questions and grading use `claude-sonnet-5-5`. Photos are never stored, only the text.
 - Claude routes accept only registered accounts (`registeredUser` in `src/lib/server/auth.ts`); page analysis needs the parent role.
 - Game layer: day counters in `sanasiiliActivity/{email}/days/{YYYY-MM-DD}` and records (best known count, badges) in `sanasiiliActivity/{email}`; only the learner writes them. Logic lives in `src/lib/gamification.ts`. No leaderboards, currencies or streak-loss messages.
+- Parents see a weekly report per child (`ChildReport`) and send cheers (`sanasiiliCheers`, only to approved children; the child may only mark them read).
 - Sentence mode calls Claude (`claude-sonnet-5-5`) from `src/app/api/apply/*`. Production uses the `AUTO_DM_ANTHROPIC_API_KEY` secret, shared with Pelikaveri.
 - Do not commit or push unless the user explicitly asks.
 - Never commit secrets, `.env`, or credentials.

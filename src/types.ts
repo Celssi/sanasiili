@@ -1,0 +1,29 @@
+export type Card = {
+  id: string;
+  a: string;
+  b: string;
+};
+
+export type Deck = {
+  id: string;
+  name: string;
+  cards: Card[];
+};
+
+export type Direction = 'ab' | 'ba';
+export type DirectionMode = 'ab' | 'ba' | 'mixed';
+export type StudyMode = 'type' | 'think' | 'choice';
+
+export type DirectionStats = {
+  correct: number;
+  incorrect: number;
+  streak: number;
+};
+
+export type CardProgress = {
+  deckId: string;
+  ab: DirectionStats;
+  ba: DirectionStats;
+};
+
+export type ProgressMap = Record<string, CardProgress>;

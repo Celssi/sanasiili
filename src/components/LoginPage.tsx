@@ -1,0 +1,107 @@
+'use client';
+
+import { useState } from 'react';
+import {
+  Box,
+  Button,
+  Container,
+  Heading,
+  Image,
+  Text,
+  VStack,
+} from '@chakra-ui/react';
+import { FcGoogle } from 'react-icons/fc';
+import { useAuth } from '@/context/AuthContext';
+import { toaster } from '@/components/ui/toaster-instance';
+import { Alert } from '@/components/ui/alert';
+
+export default function LoginPage() {
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { signInWithGoogle } = useAuth();
+
+  const handleGoogleSignIn = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      await signInWithGoogle();
+      toaster.success({
+        title: 'Kirjauduttu',
+        description: 'Tervetuloa Sanasiiliin.',
+      });
+    } catch (err: unknown) {
+      const code =
+        err && typeof err === 'object' && 'code' in err
+          ? String(err.code)
+          : '';
+      const errorMessage =
+        code === 'auth/popup-blocked' || code === 'auth/popup-closed-by-user'
+          ? 'Kirjautumisikkuna estettiin tai suljettiin. Salli ponnahdusikkuna ja yritä uudelleen.'
+          : code === 'auth/operation-not-allowed'
+            ? 'Google-kirjautuminen ei ole käytössä.'
+            : code === 'auth/unauthorized-domain'
+              ? 'Tämä osoite ei ole sallittu kirjautumiseen.'
+              : err instanceof Error
+                ? err.message
+                : 'Kirjautuminen epäonnistui. Yritä uudelleen.';
+      setError(errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <Box
+      as="main"
+      id="sisalto"
+      minH="100dvh"
+      bg="bg.canvas"
+      display="flex"
+      alignItems="center"
+      justifyContent="center"
+      px={4}
+    >
+      <Container maxW="sm">
+        <VStack
+          gap={6}
+          bg="bg.panel"
+          borderRadius="3xl"
+          px={{ base: 6, md: 8 }}
+          py={{ base: 10, md: 12 }}
+          shadow="sm"
+          borderWidth="1px"
+          borderColor="blackAlpha.100"
+        >
+          <Image
+            src="/icons/icon-192x192.png"
+            alt=""
+            boxSize="72px"
+            borderRadius="2xl"
+          />
+          <Box textAlign="center">
+            <Heading as="h1" size="2xl" mb={2}>
+              Sanasiili
+            </Heading>
+            <Text color="gray.600">Yhteiset sanalistat, oma kertaus</Text>
+          </Box>
+          {error && <Alert status="error" title={error} borderRadius="xl" />}
+          <Button
+            w="full"
+            size="lg"
+            onClick={handleGoogleSignIn}
+            loading={isLoading}
+            loadingText="Kirjaudutaan..."
+            variant="outline"
+            borderRadius="full"
+          >
+            <FcGoogle />
+            Kirjaudu Google-tilillä
+          </Button>
+          <Text fontSize="sm" color="gray.600" textAlign="center">
+            Kirjautuminen on rajattu valtuutetuille käyttäjille.
+          </Text>
+        </VStack>
+      </Container>
+    </Box>
+  );
+}

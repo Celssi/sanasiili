@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAllowedUser() {
+      return request.auth.token.email in [
+        'lauri.mukkala.fi@gmail.com',
+        'henna.ahlqvist@gmail.com',
+        'leevi.mukkala@gmail.com'
+      ];
+    }
+
+    match /sanasiiliDecks/{deckId} {
+      allow read, write: if isAuthenticated() && isAllowedUser();
+    }
+
+    match /sanasiiliProgress/{email} {
+      allow read, write: if isAuthenticated() && isAllowedUser()
+        && request.auth.token.email == email;
+
+      match /cards/{cardId} {
+        allow read, write: if isAuthenticated() && isAllowedUser()
+          && request.auth.token.email == email;
+      }
+    }
+  }
+}

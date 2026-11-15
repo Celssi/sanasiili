@@ -1,0 +1,138 @@
+import {
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  runTransaction,
+  serverTimestamp,
+  setDoc,
+  type DocumentData,
+} from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { applyResult, emptyStats } from '@/lib/scheduling';
+import type {
+  Card,
+  CardProgress,
+  Deck,
+  Direction,
+  DirectionStats,
+  ProgressMap,
+} from '@/types';
+
+const DECKS = 'sanasiiliDecks';
+const PROGRESS = 'sanasiiliProgress';
+
+function asStats(value: unknown): DirectionStats {
+  if (!value || typeof value !== 'object') return emptyStats();
+  const stats = value as Partial<DirectionStats>;
+  return {
+    correct: typeof stats.correct === 'number' ? stats.correct : 0,
+    incorrect: typeof stats.incorrect === 'number' ? stats.incorrect : 0,
+    streak: typeof stats.streak === 'number' ? stats.streak : 0,
+  };
+}
+
+function asCards(value: unknown): Card[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap(item => {
+    if (!item || typeof item !== 'object') return [];
+    const card = item as Partial<Card>;
+    if (!card.id || !card.a || !card.b) return [];
+    return [{ id: card.id, a: card.a, b: card.b }];
+  });
+}
+
+function toDeck(id: string, data: DocumentData): Deck {
+  return {
+    id,
+    name: typeof data.name === 'string' ? data.name : 'Nimetön',
+    cards: asCards(data.cards),
+  };
+}
+
+export function subscribeDecks(
+  onData: (decks: Deck[]) => void,
+  onError: (error: Error) => void
+) {
+  const decksQuery = query(collection(db, DECKS), orderBy('updatedAt', 'desc'));
+  return onSnapshot(
+    decksQuery,
+    snapshot => {
+      onData(snapshot.docs.map(item => toDeck(item.id, item.data())));
+    },
+    error => onError(error)
+  );
+}
+
+export async function saveDeck(input: {
+  id?: string;
+  name: string;
+  cards: Card[];
+  email: string;
+}): Promise<string> {
+  const creating = !input.id;
+  const id = input.id ?? doc(collection(db, DECKS)).id;
+  await setDoc(
+    doc(db, DECKS, id),
+    {
+      name: input.name,
+      cards: input.cards,
+      updatedAt: serverTimestamp(),
+      updatedBy: input.email,
+      ...(creating ? { createdAt: serverTimestamp() } : {}),
+    },
+    { merge: true }
+  );
+  return id;
+}
+
+export async function deleteDeck(id: string): Promise<void> {
+  await deleteDoc(doc(db, DECKS, id));
+}
+
+export function subscribeProgress(
+  email: string,
+  onData: (progress: ProgressMap) => void,
+  onError: (error: Error) => void
+) {
+  return onSnapshot(
+    collection(db, PROGRESS, email, 'cards'),
+    snapshot => {
+      const progress: ProgressMap = {};
+      for (const item of snapshot.docs) {
+        const data = item.data();
+        progress[item.id] = {
+          deckId: typeof data.deckId === 'string' ? data.deckId : '',
+          ab: asStats(data.ab),
+          ba: asStats(data.ba),
+        };
+      }
+      onData(progress);
+    },
+    error => onError(error)
+  );
+}
+
+export async function recordAnswer(input: {
+  email: string;
+  cardId: string;
+  deckId: string;
+  direction: Direction;
+  correct: boolean;
+}): Promise<void> {
+  const ref = doc(db, PROGRESS, input.email, 'cards', input.cardId);
+  await runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(ref);
+    const data = snapshot.exists() ? snapshot.data() : {};
+    const ab = asStats(data.ab);
+    const ba = asStats(data.ba);
+    transaction.set(ref, {
+      deckId: input.deckId,
+      ab: input.direction === 'ab' ? applyResult(ab, input.correct) : ab,
+      ba: input.direction === 'ba' ? applyResult(ba, input.correct) : ba,
+      updatedAt: serverTimestamp(),
+    });
+  });
+}

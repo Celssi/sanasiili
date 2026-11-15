@@ -16,6 +16,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Firebase project `sanasiili-celssi`. Firestore in `europe-north1`.
 - Decks in `sanasiiliDecks`, one owner each (`owner` = email). Personal stats in `sanasiiliProgress/{email}/cards`.
 - Parents (`lauri.mukkala.fi`, `henna.ahlqvist`) may manage Leevi's decks and read his stats. Mapping lives in `src/lib/family.ts` and `firestore.rules`; keep both in sync.
+- Learner settings (sentence level) in `sanasiiliSettings/{email}`; the learner and their parents may edit them.
+- Sentence mode calls Claude (`claude-sonnet-5-5`) from `src/app/api/apply/*`. Production uses the `AUTO_DM_ANTHROPIC_API_KEY` secret, shared with Pelikaveri.
 - Allowed Google accounts: `lauri.mukkala.fi@gmail.com`, `henna.ahlqvist@gmail.com`, `leevi.mukkala@gmail.com`.
 - Do not commit or push unless the user explicitly asks.
 - Never commit secrets, `.env`, or credentials.

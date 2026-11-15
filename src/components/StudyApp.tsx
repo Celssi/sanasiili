@@ -11,6 +11,7 @@ import {
   Menu,
   Spinner,
   Text,
+  VStack,
 } from '@chakra-ui/react';
 import { LuDownload, LuLogOut, LuMonitor, LuMoon, LuSun } from 'react-icons/lu';
 import { useTheme } from 'next-themes';
@@ -23,8 +24,10 @@ import {
   deleteDeck,
   recordAnswer,
   saveDeck,
+  saveSentenceLevel,
   subscribeDecks,
   subscribeProgress,
+  subscribeSentenceLevel,
 } from '@/lib/firestore';
 import type { Prompt } from '@/lib/scheduling';
 import { toaster } from '@/components/ui/toaster-instance';
@@ -34,11 +37,17 @@ import { DeckList } from '@/components/DeckList';
 import { DeckStats } from '@/components/DeckStats';
 import { QuizSetup } from '@/components/QuizSetup';
 import { QuizSession } from '@/components/QuizSession';
+import { ApplySession } from '@/components/ApplySession';
+import { LevelPicker } from '@/components/LevelPicker';
+import { DEFAULT_LEVEL } from '@/lib/levels';
+import type { ApplySettings } from '@/components/QuizSetup';
+import type { SentenceLanguage } from '@/lib/application';
 import type {
   Deck,
   DirectionMode,
   ProgressMap,
   SessionLength,
+  SetupMode,
   StudyMode,
 } from '@/types';
 
@@ -53,6 +62,13 @@ type View =
       direction: DirectionMode;
       mode: StudyMode;
       length: SessionLength;
+    }
+  | {
+      kind: 'apply';
+      deckIds: string[];
+      language: SentenceLanguage;
+      count: number;
+      level: number;
     };
 
 async function persistDeck(input: {
@@ -310,33 +326,48 @@ function ProfileSwitch({
   );
 }
 
-function StudyScreens({
-  decks,
-  progress,
-  selectedIds,
-  view,
-  direction,
-  mode,
-  length,
-  email,
-  owner,
-  managed,
-  subjectFilter,
-  onSubjectFilter,
-  onSelectedIds,
-  onView,
-  onDirection,
-  onMode,
-  onLength,
-  onGrade,
+/** Toast with the score when a round is stopped before its end. */
+function announceEarlyEnd(
+  title: string,
+  summary: { correct: number; incorrect: number } | null
+) {
+  if (!summary || summary.correct + summary.incorrect === 0) return;
+  toaster.success({
+    title,
+    description: `Oikein ${summary.correct}, väärin ${summary.incorrect}.`,
+  });
+}
+
+function GuardianLevel({
+  name,
+  level,
+  onLevel,
 }: {
+  name: string;
+  level: number;
+  onLevel: (level: number) => void;
+}) {
+  return (
+    <Box>
+      <Text fontWeight="semibold">Lauseharjoitusten taso</Text>
+      <Text fontSize="sm" color="fg.muted" mb={3}>
+        {name} näkee tämän tason, kun hän aloittaa lauseharjoituksen.
+      </Text>
+      <LevelPicker level={level} onLevel={onLevel} />
+    </Box>
+  );
+}
+
+type ScreenProps = {
   decks: Deck[];
   progress: ProgressMap;
   selectedIds: string[];
   view: View;
   direction: DirectionMode;
-  mode: StudyMode;
+  mode: SetupMode;
   length: SessionLength;
+  apply: ApplySettings;
+  level: number;
   email: string;
   owner: string;
   /** Name of the child whose lists a parent is managing. */
@@ -346,12 +377,31 @@ function StudyScreens({
   onSelectedIds: (ids: string[]) => void;
   onView: (view: View) => void;
   onDirection: (direction: DirectionMode) => void;
-  onMode: (mode: StudyMode) => void;
+  onMode: (mode: SetupMode) => void;
   onLength: (length: SessionLength) => void;
+  onApply: (apply: ApplySettings) => void;
+  onLevel: (level: number) => void;
   onGrade: (prompt: Prompt, correct: boolean) => Promise<void>;
-}) {
+};
+
+function StudyScreens(props: ScreenProps) {
+  const {
+    decks,
+    progress,
+    selectedIds,
+    view,
+    level,
+    email,
+    owner,
+    managed,
+    subjectFilter,
+    onSubjectFilter,
+    onSelectedIds,
+    onView,
+    onLevel,
+  } = props;
   if (view.kind === 'list') {
-    return (
+    const list = (
       <DeckList
         decks={decks}
         progress={progress}
@@ -366,6 +416,14 @@ function StudyScreens({
         onQuizSelected={() => onView({ kind: 'setup', deckIds: selectedIds })}
         owner={managed}
       />
+    );
+    return managed ? (
+      <VStack align="stretch" gap={8}>
+        {list}
+        <GuardianLevel name={managed.name} level={level} onLevel={onLevel} />
+      </VStack>
+    ) : (
+      list
     );
   }
 
@@ -428,6 +486,29 @@ function StudyScreens({
     );
   }
 
+  return <PracticeScreens {...props} />;
+}
+
+/** Quiz setup and the rounds themselves. */
+function PracticeScreens({
+  decks,
+  progress,
+  selectedIds,
+  view,
+  direction,
+  mode,
+  length,
+  apply,
+  level,
+  managed,
+  onView,
+  onDirection,
+  onMode,
+  onLength,
+  onApply,
+  onLevel,
+  onGrade,
+}: ScreenProps) {
   if (managed) {
     // Parents never answer quizzes on their child's behalf.
     return (
@@ -445,19 +526,43 @@ function StudyScreens({
         direction={direction}
         mode={mode}
         length={length}
+        apply={apply}
+        level={level}
         onDirection={onDirection}
         onMode={onMode}
         onLength={onLength}
+        onApply={onApply}
+        onLevel={onLevel}
         onCancel={() => onView({ kind: 'list' })}
         onStart={() =>
-          onView({
-            kind: 'quiz',
-            deckIds: view.deckIds,
-            direction,
-            mode,
-            length,
-          })
+          onView(
+            mode === 'apply'
+              ? { kind: 'apply', deckIds: view.deckIds, ...apply, level }
+              : {
+                  kind: 'quiz',
+                  deckIds: view.deckIds,
+                  direction,
+                  mode,
+                  length,
+                }
+          )
         }
+      />
+    );
+  }
+
+  if (view.kind === 'apply') {
+    return (
+      <ApplySession
+        decks={decks}
+        selectedIds={view.deckIds}
+        language={view.language}
+        count={view.count}
+        level={view.level}
+        onExit={summary => {
+          announceEarlyEnd('Lauseet päättyivät', summary);
+          onView({ kind: 'list' });
+        }}
       />
     );
   }
@@ -472,12 +577,7 @@ function StudyScreens({
         length={view.length}
         progress={progress}
         onExit={summary => {
-          if (summary && summary.correct + summary.incorrect > 0) {
-            toaster.success({
-              title: 'Kysely päättyi',
-              description: `Oikein ${summary.correct}, väärin ${summary.incorrect}.`,
-            });
-          }
+          announceEarlyEnd('Kysely päättyi', summary);
           onView({ kind: 'list' });
         }}
         onGrade={onGrade}
@@ -506,7 +606,12 @@ export function StudyApp() {
   const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
   const [view, setView] = useState<View>({ kind: 'list' });
   const [direction, setDirection] = useState<DirectionMode>('mixed');
-  const [mode, setMode] = useState<StudyMode>('think');
+  const [mode, setMode] = useState<SetupMode>('think');
+  const [level, setLevel] = useState(DEFAULT_LEVEL);
+  const [apply, setApply] = useState<ApplySettings>({
+    language: 'mixed',
+    count: 10,
+  });
   const [length, setLength] = useState<SessionLength>({ kind: 'free' });
 
   const navigate = (next: View) => {
@@ -529,6 +634,14 @@ export function StudyApp() {
     if (!owner) return;
     return subscribeDecks(owner, setDecks, err =>
       setError(err.message || 'Listojen lataus epäonnistui.')
+    );
+  }, [owner]);
+
+  useEffect(() => {
+    if (!owner) return;
+    // A missing level is not worth an error banner; the default works.
+    return subscribeSentenceLevel(owner, setLevel, err =>
+      console.warn('Sentence level unavailable', err)
     );
   }, [owner]);
 
@@ -580,6 +693,8 @@ export function StudyApp() {
             direction={direction}
             mode={mode}
             length={length}
+            apply={apply}
+            level={level}
             email={email}
             owner={owner}
             managed={managed}
@@ -590,6 +705,13 @@ export function StudyApp() {
             onDirection={setDirection}
             onMode={setMode}
             onLength={setLength}
+            onApply={setApply}
+            onLevel={next => {
+              setLevel(next);
+              saveSentenceLevel({ learner: owner, level: next, email }).catch(
+                () => toaster.error({ title: 'Tason tallennus epäonnistui' })
+              );
+            }}
             onGrade={(prompt, correct) =>
               recordAnswer({
                 email,

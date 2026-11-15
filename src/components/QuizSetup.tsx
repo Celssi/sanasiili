@@ -19,6 +19,7 @@ import {
   LuKeyboard,
   LuListChecks,
   LuPlay,
+  LuSparkles,
   LuTimer,
 } from 'react-icons/lu';
 import { choiceAvailable, type StudyCard } from '@/lib/scheduling';
@@ -29,7 +30,21 @@ import {
   DEFAULT_MINUTES,
   TIME_OPTIONS,
 } from '@/lib/session';
-import type { Deck, DirectionMode, SessionLength, StudyMode } from '@/types';
+import { APPLY_COUNTS, type SentenceLanguage } from '@/lib/application';
+import { LevelPicker } from '@/components/LevelPicker';
+import type { Deck, DirectionMode, SessionLength, SetupMode } from '@/types';
+
+export type ApplySettings = { language: SentenceLanguage; count: number };
+
+const SENTENCE_LANGUAGES: {
+  id: SentenceLanguage;
+  label: string;
+  hint: string;
+}[] = [
+  { id: 'fi', label: 'Suomeksi', hint: 'Käännät vieraalle kielelle.' },
+  { id: 'foreign', label: 'Vieraalla kielellä', hint: 'Käännät suomeksi.' },
+  { id: 'mixed', label: 'Sekaisin', hint: 'Molempiin suuntiin.' },
+];
 
 const LENGTHS: {
   kind: SessionLength['kind'];
@@ -174,7 +189,7 @@ function LengthPicker({
 }
 
 const MODES: {
-  id: StudyMode;
+  id: SetupMode;
   label: string;
   hint: string;
   icon: ReactNode;
@@ -197,7 +212,72 @@ const MODES: {
     hint: 'Valitse oikea kolmesta vaihtoehdosta.',
     icon: <LuListChecks />,
   },
+  {
+    id: 'apply',
+    label: 'Lauseet',
+    hint: 'Claude tekee sanoista lauseita, jotka käännät.',
+    icon: <LuSparkles />,
+  },
 ];
+
+function ApplyOptions({
+  apply,
+  cardCount,
+  level,
+  onApply,
+  onLevel,
+}: {
+  apply: ApplySettings;
+  cardCount: number;
+  level: number;
+  onApply: (apply: ApplySettings) => void;
+  onLevel: (level: number) => void;
+}) {
+  return (
+    <>
+      <Box>
+        <SectionLabel>Taso</SectionLabel>
+        <LevelPicker level={level} onLevel={onLevel} />
+      </Box>
+      <Box>
+        <SectionLabel>Lauseen kieli</SectionLabel>
+        <SimpleGrid columns={3} gap={2}>
+          {SENTENCE_LANGUAGES.map(item => (
+            <OptionButton
+              key={item.id}
+              active={apply.language === item.id}
+              onClick={() => onApply({ ...apply, language: item.id })}
+            >
+              <Box minW={0}>
+                <Text fontWeight="semibold">{item.label}</Text>
+                <Text fontSize="sm" color="fg.muted" fontWeight="normal">
+                  {item.hint}
+                </Text>
+              </Box>
+            </OptionButton>
+          ))}
+        </SimpleGrid>
+      </Box>
+      <Box>
+        <SectionLabel>Sanoja</SectionLabel>
+        <VStack align="stretch" gap={2}>
+          <ValueChips
+            values={APPLY_COUNTS}
+            active={apply.count}
+            unit="sanaa"
+            label="Sanojen määrä"
+            onPick={count => onApply({ ...apply, count })}
+          />
+          {cardCount > 0 && cardCount < apply.count ? (
+            <Text fontSize="sm" color="fg.muted">
+              Kortteja on {cardCount}, joten lauseita tulee {cardCount}.
+            </Text>
+          ) : null}
+        </VStack>
+      </Box>
+    </>
+  );
+}
 
 function selectionSummary(selected: Deck[], cardCount: number): string {
   if (selected.length === 0) return 'Valitse vähintään yksi kokonaisuus.';
@@ -264,20 +344,28 @@ export function QuizSetup({
   direction,
   mode,
   length,
+  apply,
+  level,
   onDirection,
   onMode,
   onLength,
+  onApply,
+  onLevel,
   onStart,
   onCancel,
 }: {
   decks: Deck[];
   selectedIds: string[];
   direction: DirectionMode;
-  mode: StudyMode;
+  mode: SetupMode;
   length: SessionLength;
+  apply: ApplySettings;
+  level: number;
   onDirection: (direction: DirectionMode) => void;
-  onMode: (mode: StudyMode) => void;
+  onMode: (mode: SetupMode) => void;
   onLength: (length: SessionLength) => void;
+  onApply: (apply: ApplySettings) => void;
+  onLevel: (level: number) => void;
   onStart: () => void;
   onCancel: () => void;
 }) {
@@ -319,48 +407,8 @@ export function QuizSetup({
         onBack={onCancel}
       />
       <Box>
-        <SectionLabel>Suunta</SectionLabel>
-        <SimpleGrid columns={3} gap={2}>
-          {directions.map(item => (
-            <OptionButton
-              key={item.id}
-              active={direction === item.id}
-              onClick={() => onDirection(item.id)}
-            >
-              <HStack gap={3} w="full" minW={0}>
-                <Box
-                  color="orange.fg"
-                  fontSize="lg"
-                  flexShrink={0}
-                  display={{ base: 'none', md: 'flex' }}
-                  alignItems="center"
-                >
-                  {item.id === 'mixed' ? (
-                    <LuArrowLeftRight />
-                  ) : (
-                    <LuArrowRight />
-                  )}
-                </Box>
-                <Box minW={0}>
-                  <Text fontWeight="semibold">{item.label}</Text>
-                  <Text
-                    fontSize="sm"
-                    color="fg.muted"
-                    fontWeight="normal"
-                    lineClamp={2}
-                    overflowWrap="anywhere"
-                  >
-                    {item.example}
-                  </Text>
-                </Box>
-              </HStack>
-            </OptionButton>
-          ))}
-        </SimpleGrid>
-      </Box>
-      <Box>
         <SectionLabel>Tapa</SectionLabel>
-        <SimpleGrid columns={{ base: 1, sm: 3 }} gap={2}>
+        <SimpleGrid columns={{ base: 1, sm: 2, md: 4 }} gap={2}>
           {MODES.map(item => (
             <OptionButton
               key={item.id}
@@ -396,14 +444,66 @@ export function QuizSetup({
           ))}
         </SimpleGrid>
       </Box>
-      <Box>
-        <SectionLabel>Pituus</SectionLabel>
-        <LengthPicker
-          length={length}
+      {mode === 'apply' ? (
+        <ApplyOptions
+          apply={apply}
           cardCount={cards.length}
-          onLength={onLength}
+          level={level}
+          onApply={onApply}
+          onLevel={onLevel}
         />
-      </Box>
+      ) : (
+        <>
+          <Box>
+            <SectionLabel>Suunta</SectionLabel>
+            <SimpleGrid columns={3} gap={2}>
+              {directions.map(item => (
+                <OptionButton
+                  key={item.id}
+                  active={direction === item.id}
+                  onClick={() => onDirection(item.id)}
+                >
+                  <HStack gap={3} w="full" minW={0}>
+                    <Box
+                      color="orange.fg"
+                      fontSize="lg"
+                      flexShrink={0}
+                      display={{ base: 'none', md: 'flex' }}
+                      alignItems="center"
+                    >
+                      {item.id === 'mixed' ? (
+                        <LuArrowLeftRight />
+                      ) : (
+                        <LuArrowRight />
+                      )}
+                    </Box>
+                    <Box minW={0}>
+                      <Text fontWeight="semibold">{item.label}</Text>
+                      <Text
+                        fontSize="sm"
+                        color="fg.muted"
+                        fontWeight="normal"
+                        lineClamp={2}
+                        overflowWrap="anywhere"
+                      >
+                        {item.example}
+                      </Text>
+                    </Box>
+                  </HStack>
+                </OptionButton>
+              ))}
+            </SimpleGrid>
+          </Box>
+          <Box>
+            <SectionLabel>Pituus</SectionLabel>
+            <LengthPicker
+              length={length}
+              cardCount={cards.length}
+              onLength={onLength}
+            />
+          </Box>
+        </>
+      )}
       {mode === 'choice' && !choiceOk && cards.length > 0 && (
         <Text
           role="alert"

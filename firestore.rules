@@ -37,6 +37,16 @@ service cloud.firestore {
         && request.resource.data.owner == resource.data.owner;
     }
 
+    // Learner settings such as the sentence level. Parents may adjust them.
+    match /sanasiiliSettings/{email} {
+      allow read: if canManage(email);
+      allow write: if canManage(email)
+        && request.resource.data.keys().hasOnly(['sentenceLevel', 'updatedAt', 'updatedBy'])
+        && request.resource.data.sentenceLevel is int
+        && request.resource.data.sentenceLevel >= 1
+        && request.resource.data.sentenceLevel <= 5;
+    }
+
     match /sanasiiliProgress/{email} {
       allow read: if canManage(email);
       allow write: if isAuthenticated() && isAllowedUser() && me() == email;

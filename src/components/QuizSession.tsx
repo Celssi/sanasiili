@@ -9,28 +9,15 @@ import {
   HStack,
   Input,
   Kbd,
-  SimpleGrid,
   Text,
   VStack,
 } from '@chakra-ui/react';
-import {
-  LuArrowLeft,
-  LuCheck,
-  LuEye,
-  LuRotateCcw,
-  LuTimer,
-  LuX,
-} from 'react-icons/lu';
+import { LuCheck, LuEye, LuTimer, LuX } from 'react-icons/lu';
 import { answersMatch } from '@/lib/answer';
 import { pickPrompt, type Prompt, type StudyCard } from '@/lib/scheduling';
 import { formatClock, roundFinished } from '@/lib/session';
-import {
-  ActionBar,
-  PageHeader,
-  Panel,
-  ProgressBar,
-  StatTile,
-} from '@/components/ui/layout';
+import { RoundSummary, type Counts } from '@/components/RoundSummary';
+import { PageHeader, Panel, ProgressBar } from '@/components/ui/layout';
 import type {
   Deck,
   DirectionMode,
@@ -38,8 +25,6 @@ import type {
   SessionLength,
   StudyMode,
 } from '@/types';
-
-type Counts = { correct: number; incorrect: number };
 
 /** Remaining milliseconds of a timed round; null for untimed rounds. */
 function useCountdown(minutes: number | null, running: boolean) {
@@ -141,114 +126,6 @@ function RoundMeter({
     );
   }
   return null;
-}
-
-function RoundSummary({
-  counts,
-  missed,
-  timed,
-  onRestart,
-  onDone,
-}: {
-  counts: Counts;
-  missed: Prompt[];
-  timed: boolean;
-  onRestart: () => void;
-  onDone: () => void;
-}) {
-  const answered = counts.correct + counts.incorrect;
-  const percent =
-    answered === 0 ? null : Math.round((counts.correct / answered) * 100);
-  const seen = new Set<string>();
-  const toPractice = missed.filter(item => {
-    const key = `${item.cardId}-${item.direction}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  return (
-    <VStack align="stretch" gap={5} maxW="xl" mx="auto" w="full">
-      <PageHeader
-        title={timed ? 'Aika loppui' : 'Kierros valmis'}
-        subtitle={
-          percent === null
-            ? 'Et ehtinyt vastata yhteenkään korttiin.'
-            : percent === 100
-              ? 'Kaikki oikein, hienoa!'
-              : `${answered} vastausta, ${percent} % oikein.`
-        }
-      />
-      <SimpleGrid columns={3} gap={{ base: 2, md: 3 }}>
-        <StatTile label="Oikein" value={counts.correct} />
-        <StatTile label="Väärin" value={counts.incorrect} />
-        <StatTile
-          label="Osuus"
-          value={percent === null ? '–' : `${percent} %`}
-        />
-      </SimpleGrid>
-      {toPractice.length > 0 ? (
-        <Panel overflow="hidden">
-          <Text
-            px={{ base: 4, md: 5 }}
-            pt={3.5}
-            pb={1}
-            fontSize="sm"
-            fontWeight="semibold"
-            color="fg.muted"
-          >
-            Harjoittele vielä näitä
-          </Text>
-          {toPractice.map((item, index) => (
-            <HStack
-              key={`${item.cardId}-${item.direction}`}
-              px={{ base: 4, md: 5 }}
-              py={2.5}
-              borderTopWidth={index === 0 ? 0 : '1px'}
-              borderColor="border.muted"
-              gap={2}
-              flexWrap="wrap"
-            >
-              <Text fontWeight="medium" overflowWrap="anywhere">
-                {item.prompt}
-              </Text>
-              <Text color="fg.subtle">→</Text>
-              <Text color="red.fg" overflowWrap="anywhere">
-                {item.answer}
-              </Text>
-            </HStack>
-          ))}
-        </Panel>
-      ) : null}
-      <ActionBar>
-        <HStack gap={2} flexDirection={{ base: 'column-reverse', sm: 'row' }}>
-          <Button
-            variant="outline"
-            borderRadius="full"
-            minH="52px"
-            w={{ base: 'full', sm: 'auto' }}
-            px={6}
-            bg="bg.panel"
-            onClick={onDone}
-          >
-            <LuArrowLeft />
-            Takaisin listoihin
-          </Button>
-          <Button
-            colorPalette="orange"
-            borderRadius="full"
-            minH="52px"
-            w={{ base: 'full', sm: 'auto' }}
-            px={8}
-            autoFocus
-            onClick={onRestart}
-          >
-            <LuRotateCcw />
-            Uusi kierros
-          </Button>
-        </HStack>
-      </ActionBar>
-    </VStack>
-  );
 }
 
 type Phase = 'ask' | 'reveal' | 'result';
@@ -697,9 +574,13 @@ function QuizRound({
   if (finished) {
     return (
       <RoundSummary
+        title={length.kind === 'time' ? 'Aika loppui' : 'Kierros valmis'}
         counts={counts}
-        missed={missed}
-        timed={length.kind === 'time'}
+        missed={missed.map(item => ({
+          key: `${item.cardId}-${item.direction}`,
+          prompt: item.prompt,
+          answer: item.answer,
+        }))}
         onRestart={onRestart}
         onDone={() => onExit(null)}
       />

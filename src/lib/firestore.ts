@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { applyResult, emptyStats } from '@/lib/scheduling';
+import { DEFAULT_LEVEL, isLevelId } from '@/lib/levels';
 import type {
   Card,
   CardProgress,
@@ -23,6 +24,7 @@ import type {
 
 const DECKS = 'sanasiiliDecks';
 const PROGRESS = 'sanasiiliProgress';
+const SETTINGS = 'sanasiiliSettings';
 
 /**
  * Answers saved before per-direction timestamps fall back to the card's
@@ -176,5 +178,33 @@ export async function recordAnswer(input: {
       ba: input.direction === 'ba' ? applyResult(ba, input.correct, now) : ba,
       updatedAt: serverTimestamp(),
     });
+  });
+}
+
+/** Sentence level of a learner; the default until someone picks one. */
+export function subscribeSentenceLevel(
+  email: string,
+  onData: (level: number) => void,
+  onError: (error: Error) => void
+) {
+  return onSnapshot(
+    doc(db, SETTINGS, email),
+    snapshot => {
+      const value: unknown = snapshot.data()?.sentenceLevel;
+      onData(isLevelId(value) ? value : DEFAULT_LEVEL);
+    },
+    error => onError(error)
+  );
+}
+
+export async function saveSentenceLevel(input: {
+  learner: string;
+  level: number;
+  email: string;
+}): Promise<void> {
+  await setDoc(doc(db, SETTINGS, input.learner), {
+    sentenceLevel: input.level,
+    updatedAt: serverTimestamp(),
+    updatedBy: input.email,
   });
 }

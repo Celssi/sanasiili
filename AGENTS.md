@@ -14,7 +14,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Stack: Next.js 16 (App Router), React 19, Chakra UI 3, Firebase Auth/Firestore.
 - Cloud Run and Cloud Build in GCP project `celssi`, region `europe-north1`.
 - Firebase project `sanasiili-celssi`. Firestore in `europe-north1`.
-- Shared decks in `sanasiiliDecks`. Personal stats in `sanasiiliProgress/{email}/cards`.
+- Decks in `sanasiiliDecks`, one owner each (`owner` = email). Personal stats in `sanasiiliProgress/{email}/cards`.
+- Parents (`lauri.mukkala.fi`, `henna.ahlqvist`) may manage Leevi's decks and read his stats. Mapping lives in `src/lib/family.ts` and `firestore.rules`; keep both in sync.
 - Allowed Google accounts: `lauri.mukkala.fi@gmail.com`, `henna.ahlqvist@gmail.com`, `leevi.mukkala@gmail.com`.
 - Do not commit or push unless the user explicitly asks.
 - Never commit secrets, `.env`, or credentials.

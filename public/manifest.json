@@ -1,7 +1,7 @@
 {
   "name": "Sanasiili",
   "short_name": "Sanasiili",
-  "description": "Yhteiset sanalistat ja oma kertaus",
+  "description": "Omat sanalistat ja kertaus",
   "id": "/",
   "start_url": "/",
   "scope": "/",

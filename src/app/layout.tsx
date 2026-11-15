@@ -44,7 +44,7 @@ const appleSplashScreens = [
 
 export const metadata: Metadata = {
   title: 'Sanasiili',
-  description: 'Yhteiset sanalistat ja oma kertaus',
+  description: 'Omat sanalistat ja kertaus',
   applicationName: 'Sanasiili',
   manifest: '/manifest.json',
   other: {

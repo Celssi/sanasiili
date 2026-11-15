@@ -13,17 +13,37 @@ service cloud.firestore {
       ];
     }
 
+    function me() {
+      return request.auth.token.email;
+    }
+
+    // Parents may manage their child's lists and read the child's results.
+    // Keep in sync with src/lib/family.ts.
+    function isGuardianOf(owner) {
+      return owner == 'leevi.mukkala@gmail.com'
+        && me() in ['lauri.mukkala.fi@gmail.com', 'henna.ahlqvist@gmail.com'];
+    }
+
+    function canManage(owner) {
+      return isAuthenticated() && isAllowedUser()
+        && owner is string
+        && (me() == owner || isGuardianOf(owner));
+    }
+
     match /sanasiiliDecks/{deckId} {
-      allow read, write: if isAuthenticated() && isAllowedUser();
+      allow read, delete: if canManage(resource.data.owner);
+      allow create: if canManage(request.resource.data.owner);
+      allow update: if canManage(resource.data.owner)
+        && request.resource.data.owner == resource.data.owner;
     }
 
     match /sanasiiliProgress/{email} {
-      allow read, write: if isAuthenticated() && isAllowedUser()
-        && request.auth.token.email == email;
+      allow read: if canManage(email);
+      allow write: if isAuthenticated() && isAllowedUser() && me() == email;
 
       match /cards/{cardId} {
-        allow read, write: if isAuthenticated() && isAllowedUser()
-          && request.auth.token.email == email;
+        allow read: if canManage(email);
+        allow write: if isAuthenticated() && isAllowedUser() && me() == email;
       }
     }
   }

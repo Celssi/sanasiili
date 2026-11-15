@@ -1,29 +1,80 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import {
+  Badge,
   Box,
   Button,
-  Heading,
+  chakra,
+  HStack,
   Input,
   Text,
   Textarea,
   VStack,
 } from '@chakra-ui/react';
-import { reconcileCards, serializeCards } from '@/lib/deckText';
+import { LuCheck, LuTrash2, LuTriangleAlert } from 'react-icons/lu';
+import {
+  reconcileCards,
+  serializeCards,
+  type ParseIssue,
+} from '@/lib/deckText';
+import { ActionBar, PageHeader, Panel } from '@/components/ui/layout';
 import type { Deck } from '@/types';
+
+function blockReason(
+  nameMissing: boolean,
+  cardCount: number,
+  issueCount: number
+): string | null {
+  if (nameMissing) return 'Anna kokonaisuudelle nimi.';
+  if (cardCount === 0) return 'Lisää vähintään yksi kortti.';
+  if (issueCount > 0) return 'Korjaa virheelliset rivit.';
+  return null;
+}
+
+function IssueList({ issues }: { issues: ParseIssue[] }) {
+  if (issues.length === 0) return null;
+  return (
+    <Box
+      role="alert"
+      bg="red.50"
+      borderWidth="1px"
+      borderColor="red.200"
+      borderRadius="xl"
+      p={3}
+      color="red.800"
+      fontSize="sm"
+    >
+      <HStack gap={2} fontWeight="semibold" mb={1.5}>
+        <LuTriangleAlert />
+        <Text>Korjaa ennen tallennusta</Text>
+      </HStack>
+      <Box as="ul" pl={6} listStyleType="disc">
+        {issues.map(issue => (
+          <li key={`${issue.line}-${issue.message}`}>{issue.message}</li>
+        ))}
+      </Box>
+    </Box>
+  );
+}
 
 export function DeckEditor({
   deck,
   onCancel,
   onSave,
   onDelete,
+  ownerAllative,
 }: {
   deck: Deck | null;
   onCancel: () => void;
   onSave: (name: string, text: string) => Promise<void>;
   onDelete?: () => Promise<void>;
+  /** Set when a parent edits someone else's list, e.g. "Leeville". */
+  ownerAllative?: string;
 }) {
+  const nameId = useId();
+  const cardsId = useId();
+  const helpId = useId();
   const [name, setName] = useState(deck?.name ?? '');
   const [text, setText] = useState(deck ? serializeCards(deck.cards) : '');
   const [saving, setSaving] = useState(false);
@@ -32,123 +83,169 @@ export function DeckEditor({
     [deck, text]
   );
   const nameMissing = name.trim().length === 0;
-  const blocked =
-    nameMissing || parsed.issues.length > 0 || parsed.cards.length === 0;
+  const hasIssues = parsed.issues.length > 0;
+  const blocked = nameMissing || hasIssues || parsed.cards.length === 0;
+  const blockedReason = blockReason(
+    nameMissing,
+    parsed.cards.length,
+    parsed.issues.length
+  );
+
+  const save = async () => {
+    if (blocked) return;
+    setSaving(true);
+    try {
+      await onSave(name.trim(), text);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
-    <VStack align="stretch" gap={4} pb={{ base: 28, sm: 0 }}>
-      <Heading as="h1" size="2xl" letterSpacing="-0.03em">
-        {deck ? 'Muokkaa kokonaisuutta' : 'Uusi kokonaisuus'}
-      </Heading>
-      <Box>
-        <Text fontWeight="medium" mb={2} as="label" display="block">
-          Nimi
-        </Text>
-        <Input
-          value={name}
-          onChange={event => setName(event.target.value)}
-          placeholder="Esimerkiksi Englanti, eläimet"
-          bg="bg.panel"
-          borderRadius="xl"
-          size="lg"
-        />
-      </Box>
-      <Box>
-        <Text fontWeight="medium" mb={2} as="label" display="block">
-          Kortit
-        </Text>
-        <Textarea
-          value={text}
-          onChange={event => setText(event.target.value)}
-          rows={12}
-          placeholder={'kissa;cat\nkoira;dog'}
-          bg="bg.panel"
-          borderRadius="xl"
-          fontFamily="mono"
-          minH={{ base: '240px', md: '320px' }}
-        />
-        <Text color="gray.600" fontSize="sm" mt={2}>
-          Yksi kortti per rivi. Puolipiste erottaa A-puolen ja B-puolen.
-          Muuttumaton rivi säilyttää tilastot.
-        </Text>
-      </Box>
-      {parsed.issues.length > 0 && (
-        <Box
-          as="ul"
-          role="alert"
-          bg="red.50"
-          borderRadius="xl"
-          p={3}
-          color="red.800"
+    <VStack
+      as="form"
+      align="stretch"
+      gap={5}
+      onSubmit={event => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      <PageHeader
+        title={deck ? 'Muokkaa kokonaisuutta' : 'Uusi kokonaisuus'}
+        subtitle={
+          ownerAllative ? `Lista tallentuu ${ownerAllative}.` : undefined
+        }
+        onBack={onCancel}
+      />
+      <Panel p={{ base: 4, md: 6 }}>
+        <VStack align="stretch" gap={5}>
+          <Box>
+            <chakra.label
+              htmlFor={nameId}
+              fontWeight="medium"
+              mb={2}
+              display="block"
+            >
+              Nimi
+            </chakra.label>
+            <Input
+              id={nameId}
+              value={name}
+              onChange={event => setName(event.target.value)}
+              placeholder="Esimerkiksi Englanti, eläimet"
+              bg="bg"
+              borderColor="border.emphasized"
+              borderRadius="xl"
+              size="lg"
+              autoComplete="off"
+            />
+          </Box>
+          <Box>
+            <HStack justify="space-between" mb={2} gap={3}>
+              <chakra.label htmlFor={cardsId} fontWeight="medium">
+                Kortit
+              </chakra.label>
+              <Badge
+                colorPalette={hasIssues ? 'red' : 'orange'}
+                variant="subtle"
+                borderRadius="full"
+                px={2.5}
+              >
+                {parsed.cards.length}{' '}
+                {parsed.cards.length === 1 ? 'kortti' : 'korttia'}
+              </Badge>
+            </HStack>
+            <Textarea
+              id={cardsId}
+              aria-describedby={helpId}
+              aria-invalid={hasIssues || undefined}
+              value={text}
+              onChange={event => setText(event.target.value)}
+              rows={12}
+              placeholder={'kissa;cat\nkoira;dog\nhevonen;horse'}
+              bg="bg"
+              borderColor="border.emphasized"
+              borderRadius="xl"
+              fontFamily="mono"
+              fontSize="md"
+              lineHeight="1.7"
+              minH={{ base: '260px', md: '340px' }}
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+            />
+            <Text id={helpId} color="fg.muted" fontSize="sm" mt={2}>
+              Yksi kortti per rivi:{' '}
+              <Text as="span" fontFamily="mono" color="fg">
+                A-puoli;B-puoli
+              </Text>
+              . Muuttamattomat rivit säilyttävät tilastonsa.
+            </Text>
+          </Box>
+          <IssueList issues={parsed.issues} />
+        </VStack>
+      </Panel>
+
+      {onDelete && (
+        <HStack
+          order={{ base: 0, sm: 1 }}
+          pt={{ base: 0, sm: 4 }}
+          justify="space-between"
+          gap={3}
+          px={1}
+          flexWrap="wrap"
         >
-          {parsed.issues.map(issue => (
-            <li key={`${issue.line}-${issue.message}`}>{issue.message}</li>
-          ))}
-        </Box>
-      )}
-      <Text fontSize="sm" color="gray.600">
-        {parsed.cards.length} korttia valmiina tallennukseen.
-      </Text>
-      <Box
-        position={{ base: 'fixed', sm: 'static' }}
-        left={0}
-        right={0}
-        bottom={0}
-        zIndex={20}
-        px={{ base: 4, sm: 0 }}
-        pt={{ base: 3, sm: 0 }}
-        pb={{ base: 'max(0.75rem, env(safe-area-inset-bottom))', sm: 0 }}
-        bg={{ base: 'bg.canvas', sm: 'transparent' }}
-        borderTopWidth={{ base: '1px', sm: 0 }}
-        borderColor="blackAlpha.100"
-      >
-        <Box
-          maxW={{ base: '3xl', sm: 'none' }}
-          mx={{ base: 'auto', sm: 0 }}
-          display="flex"
-          flexDirection={{ base: 'column', sm: 'row' }}
-          gap={2}
-        >
-          <Button
-            colorPalette="orange"
-            borderRadius="full"
-            minH="48px"
-            flex={{ sm: '0 0 auto' }}
-            loading={saving}
-            disabled={blocked}
-            onClick={async () => {
-              setSaving(true);
-              try {
-                await onSave(name.trim(), text);
-              } finally {
-                setSaving(false);
-              }
-            }}
-          >
-            Tallenna
-          </Button>
+          <Text fontSize="sm" color="fg.muted">
+            Poistettua listaa ei voi palauttaa.
+          </Text>
           <Button
             variant="ghost"
+            colorPalette="red"
+            size="sm"
             borderRadius="full"
-            minH="48px"
-            onClick={onCancel}
+            onClick={() => void onDelete()}
           >
-            Peruuta
+            <LuTrash2 />
+            Poista kokonaisuus
           </Button>
-          {onDelete && (
+        </HStack>
+      )}
+
+      <ActionBar>
+        <VStack align="stretch" gap={1.5}>
+          <HStack gap={2}>
             <Button
-              variant="outline"
-              colorPalette="red"
+              type="submit"
+              colorPalette="orange"
               borderRadius="full"
               minH="48px"
-              ml={{ sm: 'auto' }}
-              onClick={() => void onDelete()}
+              flex={{ base: 1, sm: '0 0 auto' }}
+              px={6}
+              loading={saving}
+              disabled={blocked}
             >
-              Poista
+              <LuCheck />
+              Tallenna
             </Button>
-          )}
-        </Box>
-      </Box>
+            <Button
+              variant="outline"
+              borderRadius="full"
+              minH="48px"
+              bg="bg.panel"
+              borderColor="border.emphasized"
+              onClick={onCancel}
+            >
+              Peruuta
+            </Button>
+          </HStack>
+          {blockedReason ? (
+            <Text fontSize="xs" color="fg.muted" px={1}>
+              {blockedReason}
+            </Text>
+          ) : null}
+        </VStack>
+      </ActionBar>
     </VStack>
   );
 }

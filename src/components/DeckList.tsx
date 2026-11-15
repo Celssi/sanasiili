@@ -3,29 +3,32 @@
 import {
   Box,
   Button,
+  Checkbox,
   Flex,
-  Heading,
   HStack,
+  IconButton,
+  SimpleGrid,
   Text,
   VStack,
 } from '@chakra-ui/react';
+import {
+  LuChartColumn,
+  LuPencil,
+  LuPlay,
+  LuPlus,
+  LuSparkles,
+  LuX,
+} from 'react-icons/lu';
 import { accuracyPercent, deckTotals } from '@/lib/scheduling';
+import {
+  ActionBar,
+  PageHeader,
+  Panel,
+  ProgressBar,
+  StatTile,
+} from '@/components/ui/layout';
+import type { NameForms } from '@/lib/family';
 import type { Deck, ProgressMap } from '@/types';
-
-function Meter({ value, max }: { value: number; max: number }) {
-  const percent = max === 0 ? 0 : Math.round((value / max) * 100);
-  return (
-    <Box
-      h="6px"
-      bg="orange.100"
-      borderRadius="full"
-      overflow="hidden"
-      aria-hidden
-    >
-      <Box h="full" w={`${percent}%`} bg="orange.700" borderRadius="full" />
-    </Box>
-  );
-}
 
 function DeckCard({
   deck,
@@ -39,91 +42,197 @@ function DeckCard({
   deck: Deck;
   progress: ProgressMap;
   checked: boolean;
-  onToggle: () => void;
+  onToggle?: () => void;
   onEdit: () => void;
   onStats: () => void;
-  onQuiz: () => void;
+  /** Missing when the viewer manages someone else's lists. */
+  onQuiz?: () => void;
 }) {
   const totals = deckTotals(deck.cards, progress);
   const percent = accuracyPercent(totals.correct, totals.incorrect);
-  const summary =
-    percent === null
-      ? 'Ei vielä vastauksia'
-      : `Oikein ${percent}% · hallussa ${totals.known}/${deck.cards.length}`;
+  const total = deck.cards.length;
+  const done = total > 0 && totals.known === total;
 
   return (
-    <Box
-      bg="bg.panel"
-      borderWidth="1px"
-      borderColor={checked ? 'orange.700' : 'blackAlpha.100'}
-      borderRadius="2xl"
-      p={3}
-      shadow="xs"
+    <Panel
+      p={{ base: 4, md: 5 }}
+      borderColor={checked ? 'orange.700' : 'border'}
+      outline={checked ? '1px solid' : 'none'}
+      outlineColor="orange.700"
+      transition="border-color 0.15s, box-shadow 0.15s"
+      _hover={{ shadow: 'raised' }}
     >
-      <HStack align="flex-start" gap={1}>
-        <Box
-          as="label"
-          display="flex"
-          alignItems="center"
-          justifyContent="center"
-          boxSize="44px"
-          flexShrink={0}
-          borderRadius="xl"
-          cursor="pointer"
-        >
-          <input
-            type="checkbox"
+      <HStack align="flex-start" gap={3}>
+        {onToggle ? (
+          <Checkbox.Root
             checked={checked}
-            aria-label={`Valitse ${deck.name}`}
-            onChange={onToggle}
-            style={{ width: 22, height: 22, accentColor: '#9a3412' }}
-          />
-        </Box>
-        <VStack align="stretch" gap={3} flex="1" minW={0} py={1.5} pr={1}>
+            onCheckedChange={onToggle}
+            colorPalette="orange"
+            size="lg"
+            p={2.5}
+            m={-2.5}
+            mt={-2}
+            cursor="pointer"
+          >
+            <Checkbox.HiddenInput aria-label={`Valitse ${deck.name}`} />
+            <Checkbox.Control borderRadius="md" cursor="pointer" />
+          </Checkbox.Root>
+        ) : null}
+        <VStack align="stretch" gap={3} flex="1" minW={0}>
           <Box>
-            <Text fontWeight="semibold" fontSize="lg" lineHeight="short">
+            <Text
+              fontWeight="semibold"
+              fontSize="lg"
+              lineHeight="short"
+              overflowWrap="anywhere"
+            >
               {deck.name}
             </Text>
-            <Text color="gray.600" fontSize="sm" mt={1}>
-              {deck.cards.length} korttia · {summary}
+            <Text color="fg.muted" fontSize="sm" mt={0.5}>
+              {total} {total === 1 ? 'kortti' : 'korttia'}
+              {percent === null
+                ? ' · ei vielä kerrattu'
+                : ` · ${percent} % oikein`}
             </Text>
           </Box>
-          <Meter value={totals.known} max={deck.cards.length} />
-          <Flex gap={2} wrap="wrap">
-            <Button
-              size="sm"
-              borderRadius="full"
-              minH="44px"
-              flex={{ base: '1 1 100%', sm: '0 0 auto' }}
-              colorPalette="orange"
-              onClick={onQuiz}
-            >
-              Kysy
-            </Button>
-            <Button
-              size="sm"
+          <Box>
+            <ProgressBar
+              value={totals.known}
+              max={total}
+              tone={done ? 'green' : 'orange'}
+            />
+            <Text fontSize="xs" color="fg.subtle" mt={1.5}>
+              {done ? 'Kaikki hallussa' : `${totals.known}/${total} hallussa`}
+            </Text>
+          </Box>
+          <HStack gap={2}>
+            {onQuiz ? (
+              <Button
+                colorPalette="orange"
+                borderRadius="full"
+                minH="44px"
+                flex={{ base: 1, sm: '0 0 auto' }}
+                px={5}
+                onClick={onQuiz}
+              >
+                <LuPlay />
+                Kysy
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                borderRadius="full"
+                minH="44px"
+                flex={{ base: 1, sm: '0 0 auto' }}
+                px={5}
+                borderColor="border.emphasized"
+                onClick={onStats}
+              >
+                <LuChartColumn />
+                Tulokset
+              </Button>
+            )}
+            <IconButton
+              aria-label={`Muokkaa: ${deck.name}`}
+              title="Muokkaa"
               variant="outline"
               borderRadius="full"
-              minH="44px"
-              flex="1"
+              boxSize="44px"
+              borderColor="border.emphasized"
               onClick={onEdit}
             >
-              Muokkaa
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              borderRadius="full"
-              minH="44px"
-              flex="1"
-              onClick={onStats}
-            >
-              Tilastot
-            </Button>
-          </Flex>
+              <LuPencil />
+            </IconButton>
+            {onQuiz ? (
+              <IconButton
+                aria-label={`Tilastot: ${deck.name}`}
+                title="Tilastot"
+                variant="outline"
+                borderRadius="full"
+                boxSize="44px"
+                borderColor="border.emphasized"
+                onClick={onStats}
+              >
+                <LuChartColumn />
+              </IconButton>
+            ) : null}
+          </HStack>
         </VStack>
       </HStack>
-    </Box>
+    </Panel>
+  );
+}
+
+function EmptyState({
+  owner,
+  onCreate,
+}: {
+  owner: NameForms | null;
+  onCreate: () => void;
+}) {
+  return (
+    <Panel p={{ base: 6, md: 10 }} textAlign="center">
+      <Flex
+        boxSize="56px"
+        mx="auto"
+        mb={4}
+        borderRadius="2xl"
+        bg="orange.subtle"
+        color="orange.800"
+        align="center"
+        justify="center"
+        fontSize="2xl"
+      >
+        <LuSparkles />
+      </Flex>
+      <Text fontWeight="semibold" fontSize="lg">
+        Ei vielä kokonaisuuksia
+      </Text>
+      <Text color="fg.muted" mt={1} maxW="sm" mx="auto">
+        {owner
+          ? `Luo ensimmäinen sanalista ${owner.allative}.`
+          : 'Luo ensimmäinen sanalista.'}{' '}
+        Kirjoita yksi kortti per rivi, esimerkiksi{' '}
+        <Text as="span" fontFamily="mono" color="fg">
+          kissa;cat
+        </Text>
+        .
+      </Text>
+      <Button
+        colorPalette="orange"
+        borderRadius="full"
+        minH="44px"
+        mt={5}
+        onClick={onCreate}
+      >
+        <LuPlus />
+        Luo kokonaisuus
+      </Button>
+    </Panel>
+  );
+}
+
+function Overview({
+  decks,
+  progress,
+}: {
+  decks: Deck[];
+  progress: ProgressMap;
+}) {
+  const cards = decks.flatMap(deck => deck.cards);
+  const totals = deckTotals(cards, progress);
+  const percent = accuracyPercent(totals.correct, totals.incorrect);
+  const answers = totals.correct + totals.incorrect;
+  return (
+    <SimpleGrid columns={3} gap={{ base: 2, md: 3 }}>
+      <StatTile label="Kortteja" value={cards.length} />
+      <StatTile label="Hallussa" value={totals.known} />
+      <StatTile
+        label="Oikein"
+        value={percent === null ? '–' : `${percent} %`}
+        hint={answers > 0 ? `${answers} vastausta` : undefined}
+      />
+    </SimpleGrid>
   );
 }
 
@@ -133,114 +242,135 @@ export function DeckList({
   selectedIds,
   onToggle,
   onToggleAll,
+  onClearSelection,
   onCreate,
   onEdit,
   onStats,
   onQuiz,
   onQuizSelected,
+  owner,
 }: {
   decks: Deck[];
   progress: ProgressMap;
   selectedIds: string[];
   onToggle: (id: string) => void;
   onToggleAll: () => void;
+  onClearSelection: () => void;
   onCreate: () => void;
   onEdit: (id: string) => void;
   onStats: (id: string) => void;
   onQuiz: (id: string) => void;
   onQuizSelected: () => void;
+  /** Set when a parent is managing someone else's lists. */
+  owner: NameForms | null;
 }) {
+  const studying = owner === null;
   const selected = new Set(selectedIds);
   const allSelected = decks.length > 0 && selected.size === decks.length;
+  const selectedCards = decks
+    .filter(deck => selected.has(deck.id))
+    .reduce((sum, deck) => sum + deck.cards.length, 0);
 
   return (
-    <VStack align="stretch" gap={4} pb={selectedIds.length > 0 ? 24 : 0}>
-      <Flex
-        direction={{ base: 'column', sm: 'row' }}
-        justify="space-between"
-        align={{ sm: 'flex-end' }}
-        gap={3}
-      >
-        <Box>
-          <Heading as="h1" size="2xl" letterSpacing="-0.03em">
-            Kokonaisuudet
-          </Heading>
-          <Text color="gray.600" mt={1}>
-            Listat ovat yhteisiä. Kertaus ja tilastot ovat omiasi.
-          </Text>
-        </Box>
-        <Button
-          colorPalette="orange"
-          borderRadius="full"
-          minH="44px"
-          w={{ base: 'full', sm: 'auto' }}
-          onClick={onCreate}
-        >
-          Uusi kokonaisuus
-        </Button>
-      </Flex>
-      {decks.length > 0 && (
-        <HStack>
-          <Button variant="ghost" size="sm" minH="40px" onClick={onToggleAll}>
-            {allSelected ? 'Poista valinnat' : 'Valitse kaikki'}
-          </Button>
-        </HStack>
-      )}
-      {decks.length === 0 && (
-        <Box
-          bg="bg.panel"
-          borderWidth="1px"
-          borderColor="blackAlpha.100"
-          borderRadius="2xl"
-          p={6}
-        >
-          <Text fontWeight="medium" mb={1}>
-            Ei vielä kokonaisuuksia
-          </Text>
-          <Text color="gray.600">
-            Lisää ensimmäinen lista. Yksi kortti per rivi, muodossa
-            A-puoli;B-puoli.
-          </Text>
-        </Box>
-      )}
-      {decks.map(deck => (
-        <DeckCard
-          key={deck.id}
-          deck={deck}
-          progress={progress}
-          checked={selected.has(deck.id)}
-          onToggle={() => onToggle(deck.id)}
-          onEdit={() => onEdit(deck.id)}
-          onStats={() => onStats(deck.id)}
-          onQuiz={() => onQuiz(deck.id)}
-        />
-      ))}
-      {selectedIds.length > 0 && (
-        <Box
-          position="fixed"
-          left={0}
-          right={0}
-          bottom={0}
-          zIndex={20}
-          px={4}
-          pt={3}
-          pb="max(0.75rem, env(safe-area-inset-bottom))"
-          bg="bg.canvas"
-          borderTopWidth="1px"
-          borderColor="blackAlpha.100"
-        >
-          <Box maxW="3xl" mx="auto">
+    <VStack align="stretch" gap={5}>
+      <PageHeader
+        title={owner ? `${owner.genitive} kokonaisuudet` : 'Kokonaisuudet'}
+        subtitle={
+          owner
+            ? `Voit lisätä ja muokata ${owner.genitive} listoja ja katsoa hänen tuloksiaan.`
+            : 'Omat sanalistasi ja tuloksesi.'
+        }
+        actions={
+          decks.length > 0 ? (
             <Button
-              w="full"
+              colorPalette="orange"
+              borderRadius="full"
+              minH="44px"
+              w={{ base: 'full', sm: 'auto' }}
+              onClick={onCreate}
+            >
+              <LuPlus />
+              Uusi kokonaisuus
+            </Button>
+          ) : null
+        }
+      />
+      {decks.length === 0 ? (
+        <EmptyState owner={owner} onCreate={onCreate} />
+      ) : (
+        <>
+          <Overview decks={decks} progress={progress} />
+          {studying ? (
+            <HStack justify="space-between" gap={3} mt={1}>
+              <Text fontSize="sm" color="fg.muted">
+                Valitse useampi, niin voit kerrata ne yhdessä.
+              </Text>
+              {decks.length > 1 ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  borderRadius="full"
+                  flexShrink={0}
+                  color="orange.800"
+                  onClick={onToggleAll}
+                >
+                  {allSelected ? 'Poista valinnat' : 'Valitse kaikki'}
+                </Button>
+              ) : null}
+            </HStack>
+          ) : null}
+          <SimpleGrid columns={{ base: 1, md: 2 }} gap={3}>
+            {decks.map(deck => (
+              <DeckCard
+                key={deck.id}
+                deck={deck}
+                progress={progress}
+                checked={selected.has(deck.id)}
+                onToggle={studying ? () => onToggle(deck.id) : undefined}
+                onEdit={() => onEdit(deck.id)}
+                onStats={() => onStats(deck.id)}
+                onQuiz={studying ? () => onQuiz(deck.id) : undefined}
+              />
+            ))}
+          </SimpleGrid>
+        </>
+      )}
+      {studying && selectedIds.length > 0 && (
+        <ActionBar alwaysFixed>
+          <HStack gap={2}>
+            <IconButton
+              aria-label="Tyhjennä valinnat"
+              variant="outline"
+              borderRadius="full"
+              boxSize="48px"
+              bg="bg.panel"
+              borderColor="border.emphasized"
+              onClick={onClearSelection}
+            >
+              <LuX />
+            </IconButton>
+            <Button
+              flex="1"
               size="lg"
               colorPalette="orange"
               borderRadius="full"
+              minH="48px"
+              shadow="raised"
               onClick={onQuizSelected}
             >
+              <LuPlay />
               Kysy valituista ({selectedIds.length})
+              <Text
+                as="span"
+                fontWeight="normal"
+                opacity={0.8}
+                display={{ base: 'none', sm: 'inline' }}
+              >
+                · {selectedCards} korttia
+              </Text>
             </Button>
-          </Box>
-        </Box>
+          </HStack>
+        </ActionBar>
       )}
     </VStack>
   );

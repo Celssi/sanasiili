@@ -1,32 +1,100 @@
 'use client';
 
-import { Box, Button, Heading, Text, VStack } from '@chakra-ui/react';
+import type { ReactNode } from 'react';
+import {
+  Box,
+  Button,
+  Flex,
+  HStack,
+  SimpleGrid,
+  Text,
+  VStack,
+} from '@chakra-ui/react';
+import {
+  LuArrowLeftRight,
+  LuArrowRight,
+  LuBrain,
+  LuKeyboard,
+  LuListChecks,
+  LuPlay,
+} from 'react-icons/lu';
 import { choiceAvailable, type StudyCard } from '@/lib/scheduling';
+import { ActionBar, PageHeader } from '@/components/ui/layout';
 import type { Deck, DirectionMode, StudyMode } from '@/types';
 
-const DIRECTIONS: { id: DirectionMode; label: string }[] = [
-  { id: 'ab', label: 'A:sta B:hen' },
-  { id: 'ba', label: 'B:stä A:han' },
-  { id: 'mixed', label: 'Sekaisin' },
-];
-
-const MODES: { id: StudyMode; label: string; hint: string }[] = [
-  {
-    id: 'type',
-    label: 'Kirjoita',
-    hint: 'Kirjoita vastaus itse.',
-  },
+const MODES: {
+  id: StudyMode;
+  label: string;
+  hint: string;
+  icon: ReactNode;
+}[] = [
   {
     id: 'think',
     label: 'Ajattele',
-    hint: 'Mieti vastaus ja merkitse se itse.',
+    hint: 'Mieti vastaus ja kerro itse, osasitko.',
+    icon: <LuBrain />,
+  },
+  {
+    id: 'type',
+    label: 'Kirjoita',
+    hint: 'Kirjoita vastaus, sovellus tarkistaa.',
+    icon: <LuKeyboard />,
   },
   {
     id: 'choice',
     label: 'Monivalinta',
-    hint: 'Kolme vaihtoehtoa, joista kaksi on muista korteista.',
+    hint: 'Valitse oikea kolmesta vaihtoehdosta.',
+    icon: <LuListChecks />,
   },
 ];
+
+function OptionButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Button
+      variant="outline"
+      onClick={onClick}
+      aria-pressed={active}
+      h="auto"
+      minH="56px"
+      py={3}
+      px={4}
+      borderRadius="xl"
+      whiteSpace="normal"
+      justifyContent="flex-start"
+      textAlign="left"
+      bg={active ? 'orange.subtle' : 'bg.panel'}
+      borderColor={active ? 'orange.700' : 'border.emphasized'}
+      borderWidth={active ? '2px' : '1px'}
+      color="fg"
+      _hover={{ bg: active ? 'orange.subtle' : 'bg.subtle' }}
+    >
+      {children}
+    </Button>
+  );
+}
+
+function SectionLabel({ children }: { children: ReactNode }) {
+  return (
+    <Text
+      fontSize="xs"
+      fontWeight="semibold"
+      color="fg.muted"
+      textTransform="uppercase"
+      letterSpacing="0.06em"
+      mb={2.5}
+    >
+      {children}
+    </Text>
+  );
+}
 
 export function QuizSetup({
   decks,
@@ -54,108 +122,146 @@ export function QuizSetup({
   );
   const choiceOk = mode !== 'choice' || choiceAvailable(cards, direction);
   const canStart = cards.length > 0 && choiceOk;
+  const sample = cards[0];
+  const directions: {
+    id: DirectionMode;
+    label: string;
+    example: ReactNode;
+  }[] = [
+    {
+      id: 'ab',
+      label: 'A → B',
+      example: sample ? `${sample.a} → ${sample.b}` : 'A-puolelta B-puolelle',
+    },
+    {
+      id: 'ba',
+      label: 'B → A',
+      example: sample ? `${sample.b} → ${sample.a}` : 'B-puolelta A-puolelle',
+    },
+    {
+      id: 'mixed',
+      label: 'Sekaisin',
+      example: 'Molempiin suuntiin',
+    },
+  ];
 
   return (
-    <VStack align="stretch" gap={5}>
-      <Box>
-        <Heading as="h1" size="2xl" letterSpacing="-0.03em">
-          Kysely
-        </Heading>
-        <Text color="gray.600" mt={1}>
-          {selected.length === 0
+    <VStack align="stretch" gap={6}>
+      <PageHeader
+        title="Kysely"
+        subtitle={
+          selected.length === 0
             ? 'Valitse vähintään yksi kokonaisuus.'
-            : `${selected.map(deck => deck.name).join(', ')} · ${cards.length} korttia`}
-        </Text>
-      </Box>
+            : `${selected.map(deck => deck.name).join(', ')} · ${cards.length} korttia`
+        }
+        onBack={onCancel}
+      />
       <Box>
-        <Text fontWeight="medium" mb={2}>
-          Suunta
-        </Text>
-        <Box
-          display="grid"
-          gridTemplateColumns={{ base: '1fr', sm: 'repeat(3, 1fr)' }}
-          gap={2}
-        >
-          {DIRECTIONS.map(item => {
-            const active = direction === item.id;
-            return (
-              <Button
-                key={item.id}
-                borderRadius="xl"
-                minH="48px"
-                variant="outline"
-                bg={active ? 'orange.50' : 'bg.panel'}
-                borderColor={active ? 'orange.700' : 'blackAlpha.200'}
-                color="gray.900"
-                onClick={() => onDirection(item.id)}
-                aria-pressed={active}
-              >
-                {item.label}
-              </Button>
-            );
-          })}
-        </Box>
-      </Box>
-      <Box>
-        <Text fontWeight="medium" mb={2}>
-          Tapa
-        </Text>
-        <VStack align="stretch" gap={2}>
-          {MODES.map(item => {
-            const active = mode === item.id;
-            return (
-              <Button
-                key={item.id}
-                justifyContent="flex-start"
-                borderRadius="xl"
-                variant="outline"
-                bg={active ? 'orange.50' : 'bg.panel'}
-                borderColor={active ? 'orange.700' : 'blackAlpha.200'}
-                color="gray.900"
-                onClick={() => onMode(item.id)}
-                h="auto"
-                minH="64px"
-                py={3}
-                px={4}
-                whiteSpace="normal"
-                aria-pressed={active}
-              >
-                <Box textAlign="left">
+        <SectionLabel>Suunta</SectionLabel>
+        <SimpleGrid columns={3} gap={2}>
+          {directions.map(item => (
+            <OptionButton
+              key={item.id}
+              active={direction === item.id}
+              onClick={() => onDirection(item.id)}
+            >
+              <HStack gap={3} w="full" minW={0}>
+                <Box
+                  color="orange.800"
+                  fontSize="lg"
+                  flexShrink={0}
+                  display={{ base: 'none', md: 'block' }}
+                >
+                  {item.id === 'mixed' ? (
+                    <LuArrowLeftRight />
+                  ) : (
+                    <LuArrowRight />
+                  )}
+                </Box>
+                <Box minW={0}>
                   <Text fontWeight="semibold">{item.label}</Text>
-                  <Text fontSize="sm" color="gray.600" fontWeight="normal">
+                  <Text
+                    fontSize="sm"
+                    color="fg.muted"
+                    fontWeight="normal"
+                    lineClamp={2}
+                    overflowWrap="anywhere"
+                  >
+                    {item.example}
+                  </Text>
+                </Box>
+              </HStack>
+            </OptionButton>
+          ))}
+        </SimpleGrid>
+      </Box>
+      <Box>
+        <SectionLabel>Tapa</SectionLabel>
+        <SimpleGrid columns={{ base: 1, sm: 3 }} gap={2}>
+          {MODES.map(item => (
+            <OptionButton
+              key={item.id}
+              active={mode === item.id}
+              onClick={() => onMode(item.id)}
+            >
+              <Flex
+                direction={{ base: 'row', sm: 'column' }}
+                align={{ base: 'center', sm: 'flex-start' }}
+                gap={3}
+                w="full"
+              >
+                <Flex
+                  boxSize="40px"
+                  flexShrink={0}
+                  borderRadius="lg"
+                  bg={mode === item.id ? 'orange.muted' : 'bg.subtle'}
+                  color="orange.800"
+                  align="center"
+                  justify="center"
+                  fontSize="lg"
+                >
+                  {item.icon}
+                </Flex>
+                <Box>
+                  <Text fontWeight="semibold">{item.label}</Text>
+                  <Text fontSize="sm" color="fg.muted" fontWeight="normal">
                     {item.hint}
                   </Text>
                 </Box>
-              </Button>
-            );
-          })}
-        </VStack>
+              </Flex>
+            </OptionButton>
+          ))}
+        </SimpleGrid>
       </Box>
       {mode === 'choice' && !choiceOk && cards.length > 0 && (
-        <Text color="red.700">
+        <Text
+          role="alert"
+          color="red.800"
+          bg="red.50"
+          borderRadius="xl"
+          px={4}
+          py={3}
+          fontSize="sm"
+        >
           Monivalinta tarvitsee vähintään kolme korttia, joista löytyy kaksi
           erilaista väärää vastausta.
         </Text>
       )}
-      <Box display="flex" flexDirection={{ base: 'column', sm: 'row' }} gap={2}>
+      <ActionBar>
         <Button
           colorPalette="orange"
           borderRadius="full"
-          minH="48px"
+          size="lg"
+          minH="52px"
+          w={{ base: 'full', sm: 'auto' }}
+          px={8}
           disabled={!canStart}
           onClick={onStart}
         >
-          Aloita
+          <LuPlay />
+          Aloita kysely
         </Button>
-        <Button
-          variant="ghost"
-          borderRadius="full"
-          minH="48px"
-          onClick={onCancel}
-        >
-          Peruuta
-        </Button>
-      </Box>
+      </ActionBar>
     </VStack>
   );
 }

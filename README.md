@@ -1,6 +1,12 @@
 # Sanasiili
 
-Yhteiset sanalistat ja henkilökohtainen kertaus. Kolme kyselytapaa: kirjoita, ajattele tai monivalinta.
+Omat sanalistat ja henkilökohtainen kertaus. Kolme kyselytapaa: kirjoita, ajattele tai monivalinta.
+
+## Käyttäjät ja oikeudet
+
+- Jokaisella käyttäjällä on omat listansa (`sanasiiliDecks`, kenttä `owner`) ja omat tuloksensa (`sanasiiliProgress/{email}/cards`).
+- Vanhemmat voivat lisätä, muokata ja poistaa Leevin listoja sekä katsoa hänen tuloksiaan. He eivät vastaa kyselyihin Leevin puolesta.
+- Huoltajasuhde on kahdessa paikassa, jotka pitää pitää samoina: `src/lib/family.ts` ja `firestore.rules` (`isGuardianOf`).
 
 ## Kehitys
 

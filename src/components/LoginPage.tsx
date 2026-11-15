@@ -69,9 +69,9 @@ export default function LoginPage() {
           borderRadius="3xl"
           px={{ base: 6, md: 8 }}
           py={{ base: 10, md: 12 }}
-          shadow="md"
+          shadow="raised"
           borderWidth="1px"
-          borderColor="blackAlpha.100"
+          borderColor="border"
         >
           <Image
             src="/icons/icon-192x192.png"
@@ -83,7 +83,7 @@ export default function LoginPage() {
             <Heading as="h1" size="2xl" mb={2}>
               Sanasiili
             </Heading>
-            <Text color="gray.600">Yhteiset sanalistat, oma kertaus</Text>
+            <Text color="fg.muted">Omat sanalistat ja kertaus</Text>
           </Box>
           {error && <Alert status="error" title={error} borderRadius="xl" />}
           <Button
@@ -98,7 +98,7 @@ export default function LoginPage() {
             <FcGoogle />
             Kirjaudu Google-tilillä
           </Button>
-          <Text fontSize="sm" color="gray.600" textAlign="center">
+          <Text fontSize="sm" color="fg.muted" textAlign="center">
             Kirjautuminen on rajattu valtuutetuille käyttäjille.
           </Text>
         </VStack>

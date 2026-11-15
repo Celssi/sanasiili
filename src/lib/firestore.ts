@@ -3,11 +3,11 @@ import {
   deleteDoc,
   doc,
   onSnapshot,
-  orderBy,
   query,
   runTransaction,
   serverTimestamp,
   setDoc,
+  where,
   type DocumentData,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
@@ -44,6 +44,14 @@ function asCards(value: unknown): Card[] {
   });
 }
 
+function updatedMillis(data: DocumentData): number {
+  const value = data.updatedAt as { toMillis?: () => number } | undefined;
+  // Pending server timestamps are null locally; treat them as newest.
+  return typeof value?.toMillis === 'function'
+    ? value.toMillis()
+    : Number.MAX_SAFE_INTEGER;
+}
+
 function toDeck(id: string, data: DocumentData): Deck {
   return {
     id,
@@ -52,15 +60,22 @@ function toDeck(id: string, data: DocumentData): Deck {
   };
 }
 
+/** Decks owned by `owner`, newest first. */
 export function subscribeDecks(
+  owner: string,
   onData: (decks: Deck[]) => void,
   onError: (error: Error) => void
 ) {
-  const decksQuery = query(collection(db, DECKS), orderBy('updatedAt', 'desc'));
+  // Sorted on the client so the query needs no composite index.
+  const decksQuery = query(collection(db, DECKS), where('owner', '==', owner));
   return onSnapshot(
     decksQuery,
     snapshot => {
-      onData(snapshot.docs.map(item => toDeck(item.id, item.data())));
+      const sorted = [...snapshot.docs].sort(
+        (left, right) =>
+          updatedMillis(right.data()) - updatedMillis(left.data())
+      );
+      onData(sorted.map(item => toDeck(item.id, item.data())));
     },
     error => onError(error)
   );
@@ -70,6 +85,7 @@ export async function saveDeck(input: {
   id?: string;
   name: string;
   cards: Card[];
+  owner: string;
   email: string;
 }): Promise<string> {
   const creating = !input.id;
@@ -81,7 +97,7 @@ export async function saveDeck(input: {
       cards: input.cards,
       updatedAt: serverTimestamp(),
       updatedBy: input.email,
-      ...(creating ? { createdAt: serverTimestamp() } : {}),
+      ...(creating ? { owner: input.owner, createdAt: serverTimestamp() } : {}),
     },
     { merge: true }
   );

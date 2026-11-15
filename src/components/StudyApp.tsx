@@ -5,14 +5,18 @@ import {
   Box,
   Button,
   Container,
+  Flex,
   HStack,
   Image,
+  Menu,
   Spinner,
   Text,
 } from '@chakra-ui/react';
+import { LuDownload, LuLogOut } from 'react-icons/lu';
 import { useAuth } from '@/context/AuthContext';
 import { usePWA } from '@/hooks/usePWA';
 import { reconcileCards } from '@/lib/deckText';
+import { childrenOf, nameForms, type NameForms } from '@/lib/family';
 import {
   deleteDeck,
   recordAnswer,
@@ -56,6 +60,7 @@ async function persistDeck(input: {
   deck: Deck | null;
   name: string;
   text: string;
+  owner: string;
   email: string;
 }): Promise<boolean> {
   const { cards, issues } = reconcileCards(
@@ -69,6 +74,7 @@ async function persistDeck(input: {
       id: input.deck?.id,
       name: input.name,
       cards,
+      owner: input.owner,
       email: input.email,
     });
     toaster.success({ title: 'Tallennettu' });
@@ -98,71 +104,172 @@ async function removeDeck(deck: Deck): Promise<boolean> {
 }
 
 function StudyHeader({
+  email,
   isInstallable,
+  onHome,
   onInstall,
   onSignOut,
 }: {
+  email: string;
   isInstallable: boolean;
+  onHome: () => void;
   onInstall: () => void;
   onSignOut: () => void;
 }) {
+  const initial = (email.trim()[0] ?? '?').toUpperCase();
   return (
     <Box
       as="header"
       position="sticky"
       top={0}
-      zIndex={20}
-      mx={-4}
-      px={4}
-      pt="max(0.75rem, env(safe-area-inset-top))"
-      pb={3}
-      mb={5}
-      bg="bg.canvas"
+      zIndex={30}
+      bg="rgba(250, 246, 238, 0.88)"
+      backdropFilter="blur(12px)"
       borderBottomWidth="1px"
-      borderColor="blackAlpha.100"
+      borderColor="border"
+      pt="env(safe-area-inset-top)"
     >
-      <HStack justify="space-between" gap={2}>
-        <HStack gap={2.5} minW={0}>
+      <HStack
+        maxW="4xl"
+        mx="auto"
+        px={4}
+        h="60px"
+        justify="space-between"
+        gap={2}
+      >
+        <Button
+          variant="ghost"
+          px={2}
+          ml={-2}
+          gap={2.5}
+          borderRadius="xl"
+          onClick={onHome}
+          aria-label="Sanasiili, etusivu"
+        >
           <Image
             src="/icons/icon-192x192.png"
             alt=""
-            boxSize="36px"
-            borderRadius="xl"
+            boxSize="32px"
+            borderRadius="lg"
             flexShrink={0}
           />
           <Text fontWeight="semibold" fontSize="lg" letterSpacing="-0.02em">
             Sanasiili
           </Text>
-        </HStack>
-        <HStack gap={1} flexShrink={0}>
+        </Button>
+        <HStack gap={2} flexShrink={0}>
           {isInstallable ? (
             <Button
               size="sm"
               variant="outline"
               borderRadius="full"
-              minH="40px"
+              borderColor="border.emphasized"
               onClick={onInstall}
             >
+              <LuDownload />
               Asenna
             </Button>
           ) : null}
-          <Button
-            size="sm"
-            variant="ghost"
-            borderRadius="full"
-            minH="40px"
-            onClick={onSignOut}
-          >
-            <Text as="span" display={{ base: 'none', sm: 'inline' }}>
-              Kirjaudu ulos
-            </Text>
-            <Text as="span" display={{ base: 'inline', sm: 'none' }}>
-              Ulos
-            </Text>
-          </Button>
+          <Menu.Root positioning={{ placement: 'bottom-end' }}>
+            <Menu.Trigger asChild>
+              <Button
+                variant="ghost"
+                borderRadius="full"
+                boxSize="40px"
+                minW="40px"
+                p={0}
+                aria-label="Käyttäjävalikko"
+              >
+                <Flex
+                  boxSize="34px"
+                  borderRadius="full"
+                  bg="orange.muted"
+                  color="orange.900"
+                  align="center"
+                  justify="center"
+                  fontWeight="semibold"
+                  fontSize="sm"
+                >
+                  {initial}
+                </Flex>
+              </Button>
+            </Menu.Trigger>
+            <Menu.Positioner>
+              <Menu.Content minW="220px" borderRadius="xl" p={1.5}>
+                <Box px={2.5} py={2}>
+                  <Text fontSize="xs" color="fg.muted">
+                    Kirjautuneena
+                  </Text>
+                  <Text fontSize="sm" fontWeight="medium" truncate>
+                    {email}
+                  </Text>
+                </Box>
+                <Menu.Separator />
+                <Menu.Item
+                  value="sign-out"
+                  borderRadius="lg"
+                  cursor="pointer"
+                  onSelect={onSignOut}
+                >
+                  <LuLogOut />
+                  Kirjaudu ulos
+                </Menu.Item>
+              </Menu.Content>
+            </Menu.Positioner>
+          </Menu.Root>
         </HStack>
       </HStack>
     </Box>
+  );
+}
+
+function ProfileSwitch({
+  email,
+  owners,
+  owner,
+  onOwner,
+}: {
+  email: string;
+  owners: string[];
+  owner: string;
+  onOwner: (owner: string) => void;
+}) {
+  const options = [email, ...owners];
+  return (
+    <HStack
+      role="group"
+      aria-label="Kenen listat"
+      gap={1}
+      p={1}
+      mb={{ base: 5, md: 6 }}
+      bg="bg.subtle"
+      borderRadius="full"
+      w={{ base: 'full', sm: 'fit-content' }}
+    >
+      {options.map(item => {
+        const active = item === owner;
+        return (
+          <Button
+            key={item}
+            size="sm"
+            flex={{ base: 1, sm: 'none' }}
+            px={4}
+            borderRadius="full"
+            variant={active ? 'solid' : 'ghost'}
+            bg={active ? 'bg.panel' : 'transparent'}
+            color={active ? 'fg' : 'fg.muted'}
+            shadow={active ? 'card' : 'none'}
+            _hover={{ bg: active ? 'bg.panel' : 'blackAlpha.50' }}
+            aria-pressed={active}
+            onClick={() => onOwner(item)}
+          >
+            {item === email
+              ? 'Omat listat'
+              : `${nameForms(item).genitive} listat`}
+          </Button>
+        );
+      })}
+    </HStack>
   );
 }
 
@@ -174,10 +281,13 @@ function StudyScreens({
   direction,
   mode,
   email,
+  owner,
+  managed,
   onSelectedIds,
   onView,
   onDirection,
   onMode,
+  onGrade,
 }: {
   decks: Deck[];
   progress: ProgressMap;
@@ -186,10 +296,14 @@ function StudyScreens({
   direction: DirectionMode;
   mode: StudyMode;
   email: string;
+  owner: string;
+  /** Name of the child whose lists a parent is managing. */
+  managed: NameForms | null;
   onSelectedIds: (ids: string[]) => void;
   onView: (view: View) => void;
   onDirection: (direction: DirectionMode) => void;
   onMode: (mode: StudyMode) => void;
+  onGrade: (prompt: Prompt, correct: boolean) => Promise<void>;
 }) {
   if (view.kind === 'list') {
     return (
@@ -199,11 +313,13 @@ function StudyScreens({
         selectedIds={selectedIds}
         onToggle={id => onSelectedIds(toggleSelected(selectedIds, id))}
         onToggleAll={() => onSelectedIds(toggleAll(selectedIds, decks))}
+        onClearSelection={() => onSelectedIds([])}
         onCreate={() => onView({ kind: 'edit', deckId: null })}
         onEdit={deckId => onView({ kind: 'edit', deckId })}
         onStats={deckId => onView({ kind: 'stats', deckId })}
         onQuiz={deckId => onView({ kind: 'setup', deckIds: [deckId] })}
         onQuizSelected={() => onView({ kind: 'setup', deckIds: selectedIds })}
+        owner={managed}
       />
     );
   }
@@ -214,9 +330,16 @@ function StudyScreens({
       <DeckEditor
         key={view.deckId ?? 'new'}
         deck={deck}
+        ownerAllative={managed?.allative}
         onCancel={() => onView({ kind: 'list' })}
         onSave={async (name, text) => {
-          const saved = await persistDeck({ deck, name, text, email });
+          const saved = await persistDeck({
+            deck,
+            name,
+            text,
+            owner,
+            email,
+          });
           if (saved) onView({ kind: 'list' });
         }}
         onDelete={
@@ -247,7 +370,22 @@ function StudyScreens({
         deck={deck}
         progress={progress}
         onBack={() => onView({ kind: 'list' })}
+        ownerGenitive={managed?.genitive}
+        onQuiz={
+          managed
+            ? undefined
+            : () => onView({ kind: 'setup', deckIds: [deck.id] })
+        }
       />
+    );
+  }
+
+  if (managed) {
+    // Parents never answer quizzes on their child's behalf.
+    return (
+      <Button borderRadius="full" onClick={() => onView({ kind: 'list' })}>
+        Takaisin
+      </Button>
     );
   }
 
@@ -290,15 +428,7 @@ function StudyScreens({
           }
           onView({ kind: 'list' });
         }}
-        onGrade={(prompt: Prompt, correct) =>
-          recordAnswer({
-            email,
-            cardId: prompt.cardId,
-            deckId: prompt.deckId,
-            direction: prompt.direction,
-            correct,
-          })
-        }
+        onGrade={onGrade}
       />
     );
   }
@@ -314,6 +444,9 @@ export function StudyApp() {
   const { user, signOut } = useAuth();
   const { isInstallable, installPWA } = usePWA();
   const email = user?.email ?? '';
+  const children = childrenOf(email);
+  const [owner, setOwner] = useState(email);
+  const managed = owner === email ? null : nameForms(owner);
   const [decks, setDecks] = useState<Deck[] | null>(null);
   const [progress, setProgress] = useState<ProgressMap>({});
   const [error, setError] = useState<string | null>(null);
@@ -322,31 +455,60 @@ export function StudyApp() {
   const [direction, setDirection] = useState<DirectionMode>('mixed');
   const [mode, setMode] = useState<StudyMode>('think');
 
+  const navigate = (next: View) => {
+    setView(next);
+    window.scrollTo({ top: 0 });
+  };
+
+  const switchOwner = (next: string) => {
+    if (next === owner) return;
+    setOwner(next);
+    setDecks(null);
+    setProgress({});
+    setError(null);
+    setSelectedIds([]);
+    navigate({ kind: 'list' });
+  };
+
   useEffect(() => {
-    return subscribeDecks(setDecks, err =>
+    if (!owner) return;
+    return subscribeDecks(owner, setDecks, err =>
       setError(err.message || 'Listojen lataus epäonnistui.')
     );
-  }, []);
+  }, [owner]);
 
   useEffect(() => {
-    if (!email) return;
-    return subscribeProgress(email, setProgress, err =>
+    if (!owner) return;
+    return subscribeProgress(owner, setProgress, err =>
       setError(err.message || 'Tilastojen lataus epäonnistui.')
     );
-  }, [email]);
+  }, [owner]);
 
   return (
-    <Box as="main" id="sisalto" minH="100dvh" bg="bg.canvas">
+    <Box minH="100dvh" bg="bg.canvas">
+      <StudyHeader
+        email={email}
+        isInstallable={isInstallable}
+        onHome={() => navigate({ kind: 'list' })}
+        onInstall={() => void installPWA()}
+        onSignOut={() => void signOut()}
+      />
       <Container
-        maxW="3xl"
+        as="main"
+        id="sisalto"
+        maxW="4xl"
         px={4}
-        pb="max(1.5rem, env(safe-area-inset-bottom))"
+        pt={{ base: 5, md: 8 }}
+        pb="max(2rem, env(safe-area-inset-bottom))"
       >
-        <StudyHeader
-          isInstallable={isInstallable}
-          onInstall={() => void installPWA()}
-          onSignOut={() => void signOut()}
-        />
+        {children.length > 0 ? (
+          <ProfileSwitch
+            email={email}
+            owners={children}
+            owner={owner}
+            onOwner={switchOwner}
+          />
+        ) : null}
         {error ? (
           <Alert status="error" title={error} borderRadius="xl" mb={4} />
         ) : null}
@@ -363,10 +525,21 @@ export function StudyApp() {
             direction={direction}
             mode={mode}
             email={email}
+            owner={owner}
+            managed={managed}
             onSelectedIds={setSelectedIds}
-            onView={setView}
+            onView={navigate}
             onDirection={setDirection}
             onMode={setMode}
+            onGrade={(prompt, correct) =>
+              recordAnswer({
+                email,
+                cardId: prompt.cardId,
+                deckId: prompt.deckId,
+                direction: prompt.direction,
+                correct,
+              })
+            }
           />
         )}
       </Container>

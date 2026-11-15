@@ -96,3 +96,19 @@ test('a right answer restarts the hold period', () => {
   assert.equal(refreshed.streak, 2);
   assert.equal(isDue(refreshed, later + DAY), false);
 });
+
+test('a round asks every card once before repeating', () => {
+  const asked = new Set(['1', '2']);
+  for (let index = 0; index < 20; index += 1) {
+    const prompt = pickPrompt(cards, {}, 'ab', 'think', Math.random, {
+      askedCardIds: asked,
+    });
+    assert.equal(prompt?.cardId, '3');
+  }
+  const all = new Set(['1', '2', '3']);
+  const again = pickPrompt(cards, {}, 'ab', 'think', () => 0, {
+    askedCardIds: all,
+    avoidCardId: '1',
+  });
+  assert.equal(again?.cardId, '2');
+});

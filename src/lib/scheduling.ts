@@ -187,8 +187,7 @@ function candidates(
   progress: Record<string, CardProgress>,
   directionMode: DirectionMode,
   studyMode: StudyMode,
-  now: number,
-  avoidCardId?: string
+  now: number
 ): Candidate[] {
   const built: Candidate[] = [];
   for (const card of cards) {
@@ -209,11 +208,25 @@ function candidates(
     }
   }
 
-  if (!avoidCardId) return built;
-  const withoutRepeat = built.filter(
+  return built;
+}
+
+/**
+ * Prefer cards not asked yet this round, then avoid the previous card.
+ * Each filter is dropped when it would leave nothing to ask.
+ */
+function narrowed(
+  pool: Candidate[],
+  avoidCardId: string | undefined,
+  askedCardIds: ReadonlySet<string>
+): Candidate[] {
+  const fresh = pool.filter(entry => !askedCardIds.has(entry.item.card.id));
+  const base = fresh.length > 0 ? fresh : pool;
+  if (!avoidCardId) return base;
+  const withoutRepeat = base.filter(
     entry => entry.item.card.id !== avoidCardId
   );
-  return withoutRepeat.length > 0 ? withoutRepeat : built;
+  return withoutRepeat.length > 0 ? withoutRepeat : base;
 }
 
 export function choiceAvailable(
@@ -243,16 +256,23 @@ export function pickPrompt(
   directionMode: DirectionMode,
   studyMode: StudyMode,
   rng: () => number,
-  avoidCardId?: string,
-  now: number = Date.now()
+  options: {
+    avoidCardId?: string;
+    /** Cards already asked this round; they come up only once others run out. */
+    askedCardIds?: ReadonlySet<string>;
+    now?: number;
+  } = {}
 ): Prompt | null {
-  const pool = candidates(
-    cards,
-    progress,
-    directionMode,
-    studyMode,
-    now,
-    avoidCardId
+  const pool = narrowed(
+    candidates(
+      cards,
+      progress,
+      directionMode,
+      studyMode,
+      options.now ?? Date.now()
+    ),
+    options.avoidCardId,
+    options.askedCardIds ?? new Set()
   );
   const picked = pickWeighted(pool, rng);
   if (!picked) return null;

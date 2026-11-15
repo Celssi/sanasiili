@@ -14,13 +14,164 @@ import {
   LuArrowLeftRight,
   LuArrowRight,
   LuBrain,
+  LuHash,
+  LuInfinity,
   LuKeyboard,
   LuListChecks,
   LuPlay,
+  LuTimer,
 } from 'react-icons/lu';
 import { choiceAvailable, type StudyCard } from '@/lib/scheduling';
 import { ActionBar, PageHeader } from '@/components/ui/layout';
-import type { Deck, DirectionMode, StudyMode } from '@/types';
+import {
+  COUNT_OPTIONS,
+  DEFAULT_COUNT,
+  DEFAULT_MINUTES,
+  TIME_OPTIONS,
+} from '@/lib/session';
+import type { Deck, DirectionMode, SessionLength, StudyMode } from '@/types';
+
+const LENGTHS: {
+  kind: SessionLength['kind'];
+  label: string;
+  hint: string;
+  icon: ReactNode;
+}[] = [
+  {
+    kind: 'free',
+    label: 'Vapaa',
+    hint: 'Kysy niin kauan kuin haluat.',
+    icon: <LuInfinity />,
+  },
+  {
+    kind: 'count',
+    label: 'Sanamäärä',
+    hint: 'Arvo tietty määrä sanoja.',
+    icon: <LuHash />,
+  },
+  {
+    kind: 'time',
+    label: 'Aika',
+    hint: 'Kysy, kunnes aika loppuu.',
+    icon: <LuTimer />,
+  },
+];
+
+function lengthOf(kind: SessionLength['kind']): SessionLength {
+  if (kind === 'count') return { kind, count: DEFAULT_COUNT };
+  if (kind === 'time') return { kind, minutes: DEFAULT_MINUTES };
+  return { kind };
+}
+
+function ValueChips({
+  values,
+  active,
+  unit,
+  label,
+  onPick,
+}: {
+  values: readonly number[];
+  active: number;
+  unit: string;
+  label: string;
+  onPick: (value: number) => void;
+}) {
+  return (
+    <HStack gap={2} flexWrap="wrap" role="group" aria-label={label}>
+      {values.map(value => (
+        <Button
+          key={value}
+          size="sm"
+          borderRadius="full"
+          minH="40px"
+          px={4}
+          variant={value === active ? 'solid' : 'outline'}
+          colorPalette={value === active ? 'orange' : 'gray'}
+          bg={value === active ? undefined : 'bg.panel'}
+          aria-pressed={value === active}
+          onClick={() => onPick(value)}
+        >
+          {value} {unit}
+        </Button>
+      ))}
+    </HStack>
+  );
+}
+
+function LengthPicker({
+  length,
+  cardCount,
+  onLength,
+}: {
+  length: SessionLength;
+  cardCount: number;
+  onLength: (length: SessionLength) => void;
+}) {
+  return (
+    <VStack align="stretch" gap={3}>
+      <SimpleGrid columns={3} gap={2}>
+        {LENGTHS.map(item => (
+          <OptionButton
+            key={item.kind}
+            active={length.kind === item.kind}
+            onClick={() => {
+              if (length.kind !== item.kind) onLength(lengthOf(item.kind));
+            }}
+          >
+            <HStack gap={3} w="full" minW={0} align="flex-start">
+              <Box
+                color="orange.fg"
+                fontSize="lg"
+                flexShrink={0}
+                display={{ base: 'none', md: 'flex' }}
+                alignItems="center"
+                h="24px"
+              >
+                {item.icon}
+              </Box>
+              <Box minW={0}>
+                <Text fontWeight="semibold">{item.label}</Text>
+                <Text
+                  fontSize="sm"
+                  color="fg.muted"
+                  fontWeight="normal"
+                  display={{ base: 'none', sm: 'block' }}
+                >
+                  {item.hint}
+                </Text>
+              </Box>
+            </HStack>
+          </OptionButton>
+        ))}
+      </SimpleGrid>
+      {length.kind === 'count' ? (
+        <VStack align="stretch" gap={2}>
+          <ValueChips
+            values={COUNT_OPTIONS}
+            active={length.count}
+            unit="sanaa"
+            label="Sanojen määrä"
+            onPick={count => onLength({ kind: 'count', count })}
+          />
+          {cardCount > 0 && cardCount < length.count ? (
+            <Text fontSize="sm" color="fg.muted">
+              Kortteja on {cardCount}, joten osa kysytään uudelleen.
+            </Text>
+          ) : null}
+        </VStack>
+      ) : null}
+      {length.kind === 'time' ? (
+        <ValueChips
+          values={TIME_OPTIONS}
+          active={length.minutes}
+          unit="min"
+          label="Kyselyn kesto"
+          onPick={minutes => onLength({ kind: 'time', minutes })}
+        />
+      ) : null}
+    </VStack>
+  );
+}
 
 const MODES: {
   id: StudyMode;
@@ -112,8 +263,10 @@ export function QuizSetup({
   selectedIds,
   direction,
   mode,
+  length,
   onDirection,
   onMode,
+  onLength,
   onStart,
   onCancel,
 }: {
@@ -121,8 +274,10 @@ export function QuizSetup({
   selectedIds: string[];
   direction: DirectionMode;
   mode: StudyMode;
+  length: SessionLength;
   onDirection: (direction: DirectionMode) => void;
   onMode: (mode: StudyMode) => void;
+  onLength: (length: SessionLength) => void;
   onStart: () => void;
   onCancel: () => void;
 }) {
@@ -240,6 +395,14 @@ export function QuizSetup({
             </OptionButton>
           ))}
         </SimpleGrid>
+      </Box>
+      <Box>
+        <SectionLabel>Pituus</SectionLabel>
+        <LengthPicker
+          length={length}
+          cardCount={cards.length}
+          onLength={onLength}
+        />
       </Box>
       {mode === 'choice' && !choiceOk && cards.length > 0 && (
         <Text

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Box,
   Button,
@@ -9,14 +9,247 @@ import {
   HStack,
   Input,
   Kbd,
+  SimpleGrid,
   Text,
   VStack,
 } from '@chakra-ui/react';
-import { LuCheck, LuEye, LuX } from 'react-icons/lu';
+import {
+  LuArrowLeft,
+  LuCheck,
+  LuEye,
+  LuRotateCcw,
+  LuTimer,
+  LuX,
+} from 'react-icons/lu';
 import { answersMatch } from '@/lib/answer';
 import { pickPrompt, type Prompt, type StudyCard } from '@/lib/scheduling';
-import { PageHeader, Panel } from '@/components/ui/layout';
-import type { Deck, DirectionMode, ProgressMap, StudyMode } from '@/types';
+import { formatClock, roundFinished } from '@/lib/session';
+import {
+  ActionBar,
+  PageHeader,
+  Panel,
+  ProgressBar,
+  StatTile,
+} from '@/components/ui/layout';
+import type {
+  Deck,
+  DirectionMode,
+  ProgressMap,
+  SessionLength,
+  StudyMode,
+} from '@/types';
+
+type Counts = { correct: number; incorrect: number };
+
+/** Remaining milliseconds of a timed round; null for untimed rounds. */
+function useCountdown(minutes: number | null, running: boolean) {
+  const [endsAt] = useState(() =>
+    minutes === null ? null : Date.now() + minutes * 60_000
+  );
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (endsAt === null || !running) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(timer);
+  }, [endsAt, running]);
+  return endsAt === null ? null : Math.max(0, endsAt - now);
+}
+
+function ScoreChips({ counts }: { counts: Counts }) {
+  const answered = counts.correct + counts.incorrect;
+  return (
+    <HStack
+      gap={1.5}
+      fontSize="sm"
+      fontWeight="medium"
+      fontVariantNumeric="tabular-nums"
+    >
+      <HStack
+        gap={1}
+        bg="green.subtle"
+        color="green.fg"
+        borderRadius="full"
+        px={2.5}
+        py={1}
+        aria-label={`${counts.correct} oikein`}
+      >
+        <LuCheck />
+        <Text>{counts.correct}</Text>
+      </HStack>
+      <HStack
+        gap={1}
+        bg="red.subtle"
+        color="red.fg"
+        borderRadius="full"
+        px={2.5}
+        py={1}
+        aria-label={`${counts.incorrect} väärin`}
+      >
+        <LuX />
+        <Text>{counts.incorrect}</Text>
+      </HStack>
+      {answered > 0 ? (
+        <Text color="fg.muted" pl={1}>
+          {Math.round((counts.correct / answered) * 100)} %
+        </Text>
+      ) : null}
+    </HStack>
+  );
+}
+
+function RoundMeter({
+  length,
+  answered,
+  remaining,
+}: {
+  length: SessionLength;
+  answered: number;
+  remaining: number | null;
+}) {
+  if (length.kind === 'count') {
+    return (
+      <Box>
+        <HStack justify="space-between" fontSize="sm" mb={1.5}>
+          <Text color="fg.muted">Sana</Text>
+          <Text fontWeight="medium" fontVariantNumeric="tabular-nums">
+            {Math.min(answered + 1, length.count)}/{length.count}
+          </Text>
+        </HStack>
+        <ProgressBar value={answered} max={length.count} />
+      </Box>
+    );
+  }
+  if (length.kind === 'time' && remaining !== null) {
+    const total = length.minutes * 60_000;
+    return (
+      <Box>
+        <HStack justify="space-between" fontSize="sm" mb={1.5}>
+          <HStack gap={1.5} color="fg.muted">
+            <LuTimer />
+            <Text>{remaining > 0 ? 'Aikaa jäljellä' : 'Aika loppui'}</Text>
+          </HStack>
+          <Text
+            fontWeight="medium"
+            fontVariantNumeric="tabular-nums"
+            aria-live="off"
+          >
+            {remaining > 0 ? formatClock(remaining) : 'Vastaa vielä tähän'}
+          </Text>
+        </HStack>
+        <ProgressBar value={total - remaining} max={total} />
+      </Box>
+    );
+  }
+  return null;
+}
+
+function RoundSummary({
+  counts,
+  missed,
+  timed,
+  onRestart,
+  onDone,
+}: {
+  counts: Counts;
+  missed: Prompt[];
+  timed: boolean;
+  onRestart: () => void;
+  onDone: () => void;
+}) {
+  const answered = counts.correct + counts.incorrect;
+  const percent =
+    answered === 0 ? null : Math.round((counts.correct / answered) * 100);
+  const seen = new Set<string>();
+  const toPractice = missed.filter(item => {
+    const key = `${item.cardId}-${item.direction}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return (
+    <VStack align="stretch" gap={5} maxW="xl" mx="auto" w="full">
+      <PageHeader
+        title={timed ? 'Aika loppui' : 'Kierros valmis'}
+        subtitle={
+          percent === null
+            ? 'Et ehtinyt vastata yhteenkään korttiin.'
+            : percent === 100
+              ? 'Kaikki oikein, hienoa!'
+              : `${answered} vastausta, ${percent} % oikein.`
+        }
+      />
+      <SimpleGrid columns={3} gap={{ base: 2, md: 3 }}>
+        <StatTile label="Oikein" value={counts.correct} />
+        <StatTile label="Väärin" value={counts.incorrect} />
+        <StatTile
+          label="Osuus"
+          value={percent === null ? '–' : `${percent} %`}
+        />
+      </SimpleGrid>
+      {toPractice.length > 0 ? (
+        <Panel overflow="hidden">
+          <Text
+            px={{ base: 4, md: 5 }}
+            pt={3.5}
+            pb={1}
+            fontSize="sm"
+            fontWeight="semibold"
+            color="fg.muted"
+          >
+            Harjoittele vielä näitä
+          </Text>
+          {toPractice.map((item, index) => (
+            <HStack
+              key={`${item.cardId}-${item.direction}`}
+              px={{ base: 4, md: 5 }}
+              py={2.5}
+              borderTopWidth={index === 0 ? 0 : '1px'}
+              borderColor="border.muted"
+              gap={2}
+              flexWrap="wrap"
+            >
+              <Text fontWeight="medium" overflowWrap="anywhere">
+                {item.prompt}
+              </Text>
+              <Text color="fg.subtle">→</Text>
+              <Text color="red.fg" overflowWrap="anywhere">
+                {item.answer}
+              </Text>
+            </HStack>
+          ))}
+        </Panel>
+      ) : null}
+      <ActionBar>
+        <HStack gap={2} flexDirection={{ base: 'column-reverse', sm: 'row' }}>
+          <Button
+            variant="outline"
+            borderRadius="full"
+            minH="52px"
+            w={{ base: 'full', sm: 'auto' }}
+            px={6}
+            bg="bg.panel"
+            onClick={onDone}
+          >
+            <LuArrowLeft />
+            Takaisin listoihin
+          </Button>
+          <Button
+            colorPalette="orange"
+            borderRadius="full"
+            minH="52px"
+            w={{ base: 'full', sm: 'auto' }}
+            px={8}
+            autoFocus
+            onClick={onRestart}
+          >
+            <LuRotateCcw />
+            Uusi kierros
+          </Button>
+        </HStack>
+      </ActionBar>
+    </VStack>
+  );
+}
 
 type Phase = 'ask' | 'reveal' | 'result';
 
@@ -312,23 +545,43 @@ function ChoiceAnswer({
   );
 }
 
-export function QuizSession({
-  decks,
-  selectedIds,
-  direction,
-  mode,
-  progress,
-  onGrade,
-  onExit,
-}: {
+type QuizProps = {
   decks: Deck[];
   selectedIds: string[];
   direction: DirectionMode;
   mode: StudyMode;
+  length: SessionLength;
   progress: ProgressMap;
   onGrade: (prompt: Prompt, correct: boolean) => Promise<void>;
-  onExit: (summary: { correct: number; incorrect: number }) => void;
-}) {
+  /** Summary when the round was cut short, null when it ended normally. */
+  onExit: (summary: Counts | null) => void;
+};
+
+export function QuizSession(props: QuizProps) {
+  const [round, setRound] = useState(0);
+  return (
+    <QuizRound
+      key={round}
+      {...props}
+      onRestart={() => {
+        setRound(current => current + 1);
+        window.scrollTo({ top: 0 });
+      }}
+    />
+  );
+}
+
+function QuizRound({
+  decks,
+  selectedIds,
+  direction,
+  mode,
+  length,
+  progress,
+  onGrade,
+  onExit,
+  onRestart,
+}: QuizProps & { onRestart: () => void }) {
   const cards = useMemo<StudyCard[]>(() => {
     const selected = new Set(selectedIds);
     return decks
@@ -348,12 +601,30 @@ export function QuizSession({
   const [typed, setTyped] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [wasCorrect, setWasCorrect] = useState<boolean | null>(null);
-  const [counts, setCounts] = useState({ correct: 0, incorrect: 0 });
+  const [counts, setCounts] = useState<Counts>({ correct: 0, incorrect: 0 });
+  const asked = useRef<string[]>([]);
+  const [missed, setMissed] = useState<Prompt[]>([]);
+  const [finished, setFinished] = useState(false);
   const [busy, setBusy] = useState(false);
+  const remaining = useCountdown(
+    length.kind === 'time' ? length.minutes : null,
+    !finished
+  );
+  const timeUp = remaining === 0;
 
-  const drawNext = (avoidCardId?: string) => {
+  const drawNext = (avoidCardId: string, answeredNow: number) => {
+    if (roundFinished(length, answeredNow, timeUp)) {
+      setFinished(true);
+      window.scrollTo({ top: 0 });
+      return;
+    }
     setPrompt(
-      pickPrompt(cards, progress, direction, mode, Math.random, avoidCardId)
+      pickPrompt(cards, progress, direction, mode, Math.random, {
+        avoidCardId,
+        // Word-count rounds go through different cards before repeating.
+        askedCardIds:
+          length.kind === 'count' ? new Set(asked.current) : undefined,
+      })
     );
     setDraft('');
     setTyped(null);
@@ -362,17 +633,21 @@ export function QuizSession({
     setPhase('ask');
   };
 
+  const answered = counts.correct + counts.incorrect;
+
   const grade = async (correct: boolean, advance: boolean) => {
     if (!prompt || busy) return;
     setBusy(true);
     try {
       await onGrade(prompt, correct);
+      asked.current = [...asked.current, prompt.cardId];
       setCounts(current => ({
         correct: current.correct + (correct ? 1 : 0),
         incorrect: current.incorrect + (correct ? 0 : 1),
       }));
+      if (!correct) setMissed(current => [...current, prompt]);
       if (advance) {
-        drawNext(prompt.cardId);
+        drawNext(prompt.cardId, answered + 1);
       } else {
         setWasCorrect(correct);
         setPhase('result');
@@ -380,6 +655,10 @@ export function QuizSession({
     } finally {
       setBusy(false);
     }
+  };
+
+  const next = () => {
+    if (prompt) drawNext(prompt.cardId, answered);
   };
 
   const pick = (choice: string) => {
@@ -390,7 +669,7 @@ export function QuizSession({
 
   // Keyboard shortcuts for desktop use.
   useEffect(() => {
-    if (!prompt) return;
+    if (!prompt || finished) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey || busy) return;
       const target = event.target as HTMLElement | null;
@@ -415,6 +694,18 @@ export function QuizSession({
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  if (finished) {
+    return (
+      <RoundSummary
+        counts={counts}
+        missed={missed}
+        timed={length.kind === 'time'}
+        onRestart={onRestart}
+        onDone={() => onExit(null)}
+      />
+    );
+  }
+
   if (!prompt) {
     return (
       <VStack align="stretch" gap={5}>
@@ -426,8 +717,6 @@ export function QuizSession({
       </VStack>
     );
   }
-
-  const answered = counts.correct + counts.incorrect;
 
   return (
     <VStack
@@ -450,43 +739,9 @@ export function QuizSession({
           <LuX />
           Lopeta
         </Button>
-        <HStack
-          gap={1.5}
-          fontSize="sm"
-          fontWeight="medium"
-          fontVariantNumeric="tabular-nums"
-        >
-          <HStack
-            gap={1}
-            bg="green.subtle"
-            color="green.fg"
-            borderRadius="full"
-            px={2.5}
-            py={1}
-            aria-label={`${counts.correct} oikein`}
-          >
-            <LuCheck />
-            <Text>{counts.correct}</Text>
-          </HStack>
-          <HStack
-            gap={1}
-            bg="red.subtle"
-            color="red.fg"
-            borderRadius="full"
-            px={2.5}
-            py={1}
-            aria-label={`${counts.incorrect} väärin`}
-          >
-            <LuX />
-            <Text>{counts.incorrect}</Text>
-          </HStack>
-          {answered > 0 ? (
-            <Text color="fg.muted" pl={1}>
-              {Math.round((counts.correct / answered) * 100)} %
-            </Text>
-          ) : null}
-        </HStack>
+        <ScoreChips counts={counts} />
       </HStack>
+      <RoundMeter length={length} answered={answered} remaining={remaining} />
 
       <PromptCard
         key={`${prompt.cardId}-${prompt.direction}-${answered}`}
@@ -507,13 +762,11 @@ export function QuizSession({
               busy={busy}
               onPick={pick}
             />
-            {phase === 'result' ? (
-              <NextButton onNext={() => drawNext(prompt.cardId)} />
-            ) : null}
+            {phase === 'result' ? <NextButton onNext={next} /> : null}
           </VStack>
         ) : mode === 'type' ? (
           phase === 'result' ? (
-            <NextButton onNext={() => drawNext(prompt.cardId)} />
+            <NextButton onNext={next} />
           ) : (
             <TypeAnswer
               draft={draft}
@@ -525,61 +778,85 @@ export function QuizSession({
               }}
             />
           )
-        ) : phase === 'reveal' ? (
-          <HStack gap={2}>
-            <Button
-              flex="1"
-              variant="outline"
-              colorPalette="red"
-              bg="bg.panel"
-              borderRadius="full"
-              minH="56px"
-              fontSize="md"
-              loading={busy}
-              onClick={() => void grade(false, true)}
-            >
-              <LuX />
-              En osannut
-              <Hint>
-                <Kbd size="sm">1</Kbd>
-              </Hint>
-            </Button>
-            <Button
-              flex="1"
-              colorPalette="green"
-              borderRadius="full"
-              minH="56px"
-              fontSize="md"
-              loading={busy}
-              onClick={() => void grade(true, true)}
-            >
-              <LuCheck />
-              Osasin
-              <Hint>
-                <Kbd size="sm" colorPalette="green">
-                  2
-                </Kbd>
-              </Hint>
-            </Button>
-          </HStack>
         ) : (
-          <Button
-            w="full"
-            colorPalette="orange"
-            borderRadius="full"
-            minH="56px"
-            fontSize="md"
-            onClick={() => setPhase('reveal')}
-          >
-            <LuEye />
-            Näytä vastaus
-            <Hint>
-              <Kbd size="sm">Välilyönti</Kbd>
-            </Hint>
-          </Button>
+          <ThinkControls
+            phase={phase}
+            busy={busy}
+            onReveal={() => setPhase('reveal')}
+            onGrade={correct => void grade(correct, true)}
+          />
         )}
       </Box>
     </VStack>
+  );
+}
+
+function ThinkControls({
+  phase,
+  busy,
+  onReveal,
+  onGrade,
+}: {
+  phase: Phase;
+  busy: boolean;
+  onReveal: () => void;
+  onGrade: (correct: boolean) => void;
+}) {
+  if (phase === 'reveal') {
+    return (
+      <HStack gap={2}>
+        <Button
+          flex="1"
+          variant="outline"
+          colorPalette="red"
+          bg="bg.panel"
+          borderRadius="full"
+          minH="56px"
+          fontSize="md"
+          loading={busy}
+          onClick={() => onGrade(false)}
+        >
+          <LuX />
+          En osannut
+          <Hint>
+            <Kbd size="sm">1</Kbd>
+          </Hint>
+        </Button>
+        <Button
+          flex="1"
+          colorPalette="green"
+          borderRadius="full"
+          minH="56px"
+          fontSize="md"
+          loading={busy}
+          onClick={() => onGrade(true)}
+        >
+          <LuCheck />
+          Osasin
+          <Hint>
+            <Kbd size="sm" colorPalette="green">
+              2
+            </Kbd>
+          </Hint>
+        </Button>
+      </HStack>
+    );
+  }
+  return (
+    <Button
+      w="full"
+      colorPalette="orange"
+      borderRadius="full"
+      minH="56px"
+      fontSize="md"
+      onClick={onReveal}
+    >
+      <LuEye />
+      Näytä vastaus
+      <Hint>
+        <Kbd size="sm">Välilyönti</Kbd>
+      </Hint>
+    </Button>
   );
 }
 

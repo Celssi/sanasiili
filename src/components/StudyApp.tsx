@@ -12,13 +12,7 @@ import {
   Spinner,
   Text,
 } from '@chakra-ui/react';
-import {
-  LuDownload,
-  LuLogOut,
-  LuMonitor,
-  LuMoon,
-  LuSun,
-} from 'react-icons/lu';
+import { LuDownload, LuLogOut, LuMonitor, LuMoon, LuSun } from 'react-icons/lu';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/context/AuthContext';
 import { usePWA } from '@/hooks/usePWA';
@@ -40,7 +34,13 @@ import { DeckList } from '@/components/DeckList';
 import { DeckStats } from '@/components/DeckStats';
 import { QuizSetup } from '@/components/QuizSetup';
 import { QuizSession } from '@/components/QuizSession';
-import type { Deck, DirectionMode, ProgressMap, StudyMode } from '@/types';
+import type {
+  Deck,
+  DirectionMode,
+  ProgressMap,
+  SessionLength,
+  StudyMode,
+} from '@/types';
 
 type View =
   | { kind: 'list' }
@@ -52,6 +52,7 @@ type View =
       deckIds: string[];
       direction: DirectionMode;
       mode: StudyMode;
+      length: SessionLength;
     };
 
 async function persistDeck(input: {
@@ -316,6 +317,7 @@ function StudyScreens({
   view,
   direction,
   mode,
+  length,
   email,
   owner,
   managed,
@@ -325,6 +327,7 @@ function StudyScreens({
   onView,
   onDirection,
   onMode,
+  onLength,
   onGrade,
 }: {
   decks: Deck[];
@@ -333,6 +336,7 @@ function StudyScreens({
   view: View;
   direction: DirectionMode;
   mode: StudyMode;
+  length: SessionLength;
   email: string;
   owner: string;
   /** Name of the child whose lists a parent is managing. */
@@ -343,6 +347,7 @@ function StudyScreens({
   onView: (view: View) => void;
   onDirection: (direction: DirectionMode) => void;
   onMode: (mode: StudyMode) => void;
+  onLength: (length: SessionLength) => void;
   onGrade: (prompt: Prompt, correct: boolean) => Promise<void>;
 }) {
   if (view.kind === 'list') {
@@ -439,8 +444,10 @@ function StudyScreens({
         selectedIds={view.deckIds}
         direction={direction}
         mode={mode}
+        length={length}
         onDirection={onDirection}
         onMode={onMode}
+        onLength={onLength}
         onCancel={() => onView({ kind: 'list' })}
         onStart={() =>
           onView({
@@ -448,6 +455,7 @@ function StudyScreens({
             deckIds: view.deckIds,
             direction,
             mode,
+            length,
           })
         }
       />
@@ -461,9 +469,10 @@ function StudyScreens({
         selectedIds={view.deckIds}
         direction={view.direction}
         mode={view.mode}
+        length={view.length}
         progress={progress}
         onExit={summary => {
-          if (summary.correct + summary.incorrect > 0) {
+          if (summary && summary.correct + summary.incorrect > 0) {
             toaster.success({
               title: 'Kysely päättyi',
               description: `Oikein ${summary.correct}, väärin ${summary.incorrect}.`,
@@ -498,6 +507,7 @@ export function StudyApp() {
   const [view, setView] = useState<View>({ kind: 'list' });
   const [direction, setDirection] = useState<DirectionMode>('mixed');
   const [mode, setMode] = useState<StudyMode>('think');
+  const [length, setLength] = useState<SessionLength>({ kind: 'free' });
 
   const navigate = (next: View) => {
     setView(next);
@@ -569,6 +579,7 @@ export function StudyApp() {
             view={view}
             direction={direction}
             mode={mode}
+            length={length}
             email={email}
             owner={owner}
             managed={managed}
@@ -578,6 +589,7 @@ export function StudyApp() {
             onView={navigate}
             onDirection={setDirection}
             onMode={setMode}
+            onLength={setLength}
             onGrade={(prompt, correct) =>
               recordAnswer({
                 email,

@@ -151,22 +151,28 @@ export function dailyTasks(input: {
 
 // ----- The hedgehog's nest -----
 
-export type NestItem = { at: number; emoji: string; name: string };
+export type NestItem = {
+  at: number;
+  emoji: string;
+  name: string;
+  /** Object form for "siili saa …", e.g. omenan. */
+  object: string;
+};
 
 /** Unlocked by the most items ever known, so fading never takes them away. */
 export const NEST_ITEMS: NestItem[] = [
-  { at: 3, emoji: '🍎', name: 'omena' },
-  { at: 10, emoji: '🍄', name: 'sieni' },
-  { at: 20, emoji: '🍂', name: 'lehtikasa' },
-  { at: 35, emoji: '🌰', name: 'tammenterho' },
-  { at: 50, emoji: '🫐', name: 'mustikat' },
-  { at: 75, emoji: '🐌', name: 'etanakaveri' },
-  { at: 100, emoji: '🌼', name: 'kukka' },
-  { at: 150, emoji: '🪵', name: 'kanto' },
-  { at: 200, emoji: '🍓', name: 'mansikat' },
-  { at: 300, emoji: '⛺', name: 'teltta' },
-  { at: 400, emoji: '🌙', name: 'kuu' },
-  { at: 500, emoji: '👑', name: 'kruunu' },
+  { at: 3, emoji: '🍎', name: 'omena', object: 'omenan' },
+  { at: 10, emoji: '🍄', name: 'sieni', object: 'sienen' },
+  { at: 20, emoji: '🍂', name: 'lehtikasa', object: 'lehtikasan' },
+  { at: 35, emoji: '🌰', name: 'tammenterho', object: 'tammenterhon' },
+  { at: 50, emoji: '🫐', name: 'mustikat', object: 'mustikat' },
+  { at: 75, emoji: '🐌', name: 'etanakaveri', object: 'etanakaverin' },
+  { at: 100, emoji: '🌼', name: 'kukka', object: 'kukan' },
+  { at: 150, emoji: '🪵', name: 'kanto', object: 'kannon' },
+  { at: 200, emoji: '🍓', name: 'mansikat', object: 'mansikat' },
+  { at: 300, emoji: '⛺', name: 'teltta', object: 'teltan' },
+  { at: 400, emoji: '🌙', name: 'kuu', object: 'kuun' },
+  { at: 500, emoji: '👑', name: 'kruunu', object: 'kruunun' },
 ];
 
 export function nestState(bestKnown: number): {

@@ -76,7 +76,7 @@ test('daily tasks put review first and stay stable for the day', () => {
 
 test('the nest keeps what was earned', () => {
   assert.deepEqual(nestState(0).items, []);
-  assert.equal(nestState(0).next?.name, 'omena');
+  assert.equal(nestState(0).next?.object, 'omenan');
   const nest = nestState(12);
   assert.equal(nest.items.length, 2);
   assert.equal(nest.toNext, 8);

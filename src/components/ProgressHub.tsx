@@ -232,7 +232,7 @@ function Nest({
           <ProgressBar value={bestKnown} max={next.at} />
           <Text fontSize="sm" color="fg.muted" mt={1.5}>
             Vielä {toNext} hallussa olevaa asiaa, niin siili saa {next.emoji}{' '}
-            {next.name}.
+            {next.object}.
           </Text>
         </Box>
       ) : (

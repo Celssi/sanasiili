@@ -39,12 +39,12 @@ function IssueList({ issues }: { issues: ParseIssue[] }) {
   return (
     <Box
       role="alert"
-      bg="red.50"
+      bg="red.subtle"
       borderWidth="1px"
-      borderColor="red.200"
+      borderColor="red.muted"
       borderRadius="xl"
       p={3}
-      color="red.800"
+      color="red.fg"
       fontSize="sm"
     >
       <HStack gap={2} fontWeight="semibold" mb={1.5}>

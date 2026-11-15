@@ -82,7 +82,7 @@ function OptionButton({
       justifyContent="flex-start"
       textAlign="left"
       bg={active ? 'orange.subtle' : 'bg.panel'}
-      borderColor={active ? 'orange.700' : 'border.emphasized'}
+      borderColor={active ? 'orange.solid' : 'border.emphasized'}
       borderWidth={active ? '2px' : '1px'}
       color="fg"
       _hover={{ bg: active ? 'orange.subtle' : 'bg.subtle' }}
@@ -174,7 +174,7 @@ export function QuizSetup({
             >
               <HStack gap={3} w="full" minW={0}>
                 <Box
-                  color="orange.800"
+                  color="orange.fg"
                   fontSize="lg"
                   flexShrink={0}
                   display={{ base: 'none', md: 'flex' }}
@@ -223,7 +223,7 @@ export function QuizSetup({
                   flexShrink={0}
                   borderRadius="lg"
                   bg={mode === item.id ? 'orange.muted' : 'bg.subtle'}
-                  color="orange.800"
+                  color="orange.fg"
                   align="center"
                   justify="center"
                   fontSize="lg"
@@ -244,8 +244,8 @@ export function QuizSetup({
       {mode === 'choice' && !choiceOk && cards.length > 0 && (
         <Text
           role="alert"
-          color="red.800"
-          bg="red.50"
+          color="red.fg"
+          bg="red.subtle"
           borderRadius="xl"
           px={4}
           py={3}

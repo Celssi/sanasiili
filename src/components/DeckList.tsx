@@ -58,9 +58,9 @@ function DeckCard({
   return (
     <Panel
       p={{ base: 4, md: 5 }}
-      borderColor={checked ? 'orange.700' : 'border'}
+      borderColor={checked ? 'orange.solid' : 'border'}
       outline={checked ? '1px solid' : 'none'}
-      outlineColor="orange.700"
+      outlineColor="orange.solid"
       transition="border-color 0.15s, box-shadow 0.15s"
       _hover={{ shadow: 'raised' }}
     >
@@ -180,7 +180,7 @@ function EmptyState({
         mb={4}
         borderRadius="2xl"
         bg="orange.subtle"
-        color="orange.800"
+        color="orange.fg"
         align="center"
         justify="center"
         fontSize="2xl"
@@ -318,7 +318,7 @@ function GroupHeader({
           size="sm"
           borderRadius="full"
           flexShrink={0}
-          color="orange.800"
+          color="orange.fg"
           onClick={onQuizAll}
         >
           <LuPlay />
@@ -471,7 +471,7 @@ export function DeckList({
                   size="sm"
                   borderRadius="full"
                   flexShrink={0}
-                  color="orange.800"
+                  color="orange.fg"
                   onClick={toggleVisible}
                 >
                   {allVisibleSelected ? 'Poista valinnat' : 'Valitse kaikki'}

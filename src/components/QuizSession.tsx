@@ -44,23 +44,23 @@ function AnswerReveal({
   const tone = result === null ? 'orange' : result ? 'green' : 'red';
   return (
     <Box
-      bg={`${tone}.50`}
+      bg={`${tone}.subtle`}
       borderTopWidth="1px"
-      borderColor={`${tone}.200`}
+      borderColor={`${tone}.muted`}
       px={{ base: 5, md: 8 }}
       py={5}
       textAlign="center"
       aria-live="polite"
     >
       {result === null ? (
-        <Text fontSize="sm" color="orange.800" fontWeight="medium" mb={1}>
+        <Text fontSize="sm" color="orange.fg" fontWeight="medium" mb={1}>
           Vastaus
         </Text>
       ) : (
         <HStack
           justify="center"
           gap={1.5}
-          color={`${tone}.800`}
+          color={`${tone}.fg`}
           fontWeight="semibold"
           fontSize="sm"
           mb={1}
@@ -71,7 +71,7 @@ function AnswerReveal({
       )}
       {typed !== null && result === false ? (
         <Text
-          color="red.700"
+          color="red.fg"
           textDecoration="line-through"
           mb={1}
           overflowWrap="anywhere"
@@ -113,7 +113,7 @@ function PromptCard({
       flexDirection="column"
       minH={{ base: '240px', md: '300px' }}
       overflow="hidden"
-      borderColor={phase === 'result' ? `${tone}.300` : 'border'}
+      borderColor={phase === 'result' ? `${tone}.emphasized` : 'border'}
       transition="border-color 0.2s"
     >
       <Text
@@ -259,16 +259,16 @@ function ChoiceAnswer({
             }}
             bg={
               state === 'right'
-                ? 'green.50'
+                ? 'green.subtle'
                 : state === 'wrong'
-                  ? 'red.50'
+                  ? 'red.subtle'
                   : 'bg.panel'
             }
             borderColor={
               state === 'right'
-                ? 'green.500'
+                ? 'green.solid'
                 : state === 'wrong'
-                  ? 'red.400'
+                  ? 'red.solid'
                   : 'border.emphasized'
             }
             borderWidth={state === 'right' || state === 'wrong' ? '2px' : '1px'}
@@ -281,9 +281,9 @@ function ChoiceAnswer({
               borderRadius="full"
               bg={
                 state === 'right'
-                  ? 'green.600'
+                  ? 'green.solid'
                   : state === 'wrong'
-                    ? 'red.600'
+                    ? 'red.solid'
                     : 'bg.subtle'
               }
               color={
@@ -458,8 +458,8 @@ export function QuizSession({
         >
           <HStack
             gap={1}
-            bg="green.50"
-            color="green.800"
+            bg="green.subtle"
+            color="green.fg"
             borderRadius="full"
             px={2.5}
             py={1}
@@ -470,8 +470,8 @@ export function QuizSession({
           </HStack>
           <HStack
             gap={1}
-            bg="red.50"
-            color="red.800"
+            bg="red.subtle"
+            color="red.fg"
             borderRadius="full"
             px={2.5}
             py={1}

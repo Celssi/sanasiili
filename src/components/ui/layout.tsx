@@ -149,7 +149,7 @@ export function ActionBar({
         px={onPhone(4, 0)}
         pt={onPhone(3, 0)}
         pb={onPhone('max(0.75rem, env(safe-area-inset-bottom))', 0)}
-        bg={onPhone('rgba(250, 246, 238, 0.92)', 'transparent')}
+        bg={onPhone('bg.glass', 'transparent')}
         backdropFilter={onPhone('blur(12px)', 'none')}
         borderTopWidth={onPhone('1px', 0)}
         borderColor="border"
@@ -175,7 +175,7 @@ export function ProgressBar({
   return (
     <Box
       h="6px"
-      bg={tone === 'green' ? 'green.100' : 'orange.muted'}
+      bg={tone === 'green' ? 'green.muted' : 'orange.muted'}
       borderRadius="full"
       overflow="hidden"
       role="progressbar"
@@ -186,7 +186,7 @@ export function ProgressBar({
       <Box
         h="full"
         w={`${percent}%`}
-        bg={tone === 'green' ? 'green.600' : 'orange.700'}
+        bg={tone === 'green' ? 'green.solid' : 'orange.solid'}
         borderRadius="full"
         transition="width 0.4s ease"
       />

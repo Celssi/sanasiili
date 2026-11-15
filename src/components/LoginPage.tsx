@@ -60,7 +60,7 @@ export default function LoginPage() {
       py="max(1.5rem, env(safe-area-inset-top))"
       pb="max(1.5rem, env(safe-area-inset-bottom))"
       bg="bg.canvas"
-      backgroundImage="radial-gradient(ellipse at top, #fff4e5 0%, #faf6ee 58%)"
+      backgroundImage="radial-gradient(ellipse at top, var(--chakra-colors-bg-accent) 0%, var(--chakra-colors-bg-canvas) 58%)"
     >
       <Container maxW="sm">
         <VStack

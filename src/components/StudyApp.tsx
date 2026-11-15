@@ -12,7 +12,14 @@ import {
   Spinner,
   Text,
 } from '@chakra-ui/react';
-import { LuDownload, LuLogOut } from 'react-icons/lu';
+import {
+  LuDownload,
+  LuLogOut,
+  LuMonitor,
+  LuMoon,
+  LuSun,
+} from 'react-icons/lu';
+import { useTheme } from 'next-themes';
 import { useAuth } from '@/context/AuthContext';
 import { usePWA } from '@/hooks/usePWA';
 import { reconcileCards } from '@/lib/deckText';
@@ -96,6 +103,40 @@ async function removeDeck(deck: Deck): Promise<boolean> {
   }
 }
 
+const THEME_OPTIONS = [
+  { value: 'light', label: 'Vaalea', icon: <LuSun /> },
+  { value: 'dark', label: 'Tumma', icon: <LuMoon /> },
+  { value: 'system', label: 'Laitteen mukaan', icon: <LuMonitor /> },
+] as const;
+
+function ThemeChoice() {
+  const { theme, setTheme } = useTheme();
+  return (
+    <Menu.ItemGroup>
+      <Menu.ItemGroupLabel fontSize="xs" color="fg.muted" fontWeight="normal">
+        Teema
+      </Menu.ItemGroupLabel>
+      <Menu.RadioItemGroup
+        value={theme ?? 'system'}
+        onValueChange={details => setTheme(details.value)}
+      >
+        {THEME_OPTIONS.map(option => (
+          <Menu.RadioItem
+            key={option.value}
+            value={option.value}
+            borderRadius="lg"
+            cursor="pointer"
+          >
+            {option.icon}
+            <Box flex="1">{option.label}</Box>
+            <Menu.ItemIndicator />
+          </Menu.RadioItem>
+        ))}
+      </Menu.RadioItemGroup>
+    </Menu.ItemGroup>
+  );
+}
+
 function StudyHeader({
   email,
   isInstallable,
@@ -116,7 +157,7 @@ function StudyHeader({
       position="sticky"
       top={0}
       zIndex={30}
-      bg="rgba(250, 246, 238, 0.88)"
+      bg="bg.glass"
       backdropFilter="blur(12px)"
       borderBottomWidth="1px"
       borderColor="border"
@@ -177,7 +218,7 @@ function StudyHeader({
                   boxSize="34px"
                   borderRadius="full"
                   bg="orange.muted"
-                  color="orange.900"
+                  color="orange.fg"
                   align="center"
                   justify="center"
                   fontWeight="semibold"
@@ -197,6 +238,8 @@ function StudyHeader({
                     {email}
                   </Text>
                 </Box>
+                <Menu.Separator />
+                <ThemeChoice />
                 <Menu.Separator />
                 <Menu.Item
                   value="sign-out"
@@ -252,7 +295,7 @@ function ProfileSwitch({
             bg={active ? 'bg.panel' : 'transparent'}
             color={active ? 'fg' : 'fg.muted'}
             shadow={active ? 'card' : 'none'}
-            _hover={{ bg: active ? 'bg.panel' : 'blackAlpha.50' }}
+            _hover={{ bg: active ? 'bg.panel' : 'bg.muted' }}
             aria-pressed={active}
             onClick={() => onOwner(item)}
           >

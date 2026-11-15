@@ -26,32 +26,74 @@ export type Prompt = {
 type Weighted<T> = { item: T; weight: number };
 
 const UNSEEN_WEIGHT = 8;
+const DUE_WEIGHT = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** How long a direction stays fresh after 1, 2, 3, 4 and 5+ right in a row. */
+export const HOLD_DAYS = [1, 3, 7, 14, 30] as const;
 
 export function emptyStats(): DirectionStats {
-  return { correct: 0, incorrect: 0, streak: 0 };
+  return { correct: 0, incorrect: 0, streak: 0, lastCorrectAt: null };
 }
 
-export function weightFor(stats: DirectionStats | undefined): number {
+export function holdDays(streak: number): number {
+  if (streak <= 0) return 0;
+  return HOLD_DAYS[Math.min(streak, HOLD_DAYS.length) - 1] ?? 0;
+}
+
+/**
+ * A direction is due when its streak has outlived its hold period. Old
+ * answers without any timestamp never count as due.
+ */
+export function isDue(stats: DirectionStats | undefined, now: number): boolean {
+  if (!stats || stats.streak === 0 || stats.lastCorrectAt === null) {
+    return false;
+  }
+  return now - stats.lastCorrectAt >= holdDays(stats.streak) * DAY_MS;
+}
+
+export type CardState = 'new' | 'learning' | 'known' | 'due';
+
+export function cardState(
+  progress: CardProgress | undefined,
+  now: number
+): CardState {
+  const ab = progress?.ab ?? emptyStats();
+  const ba = progress?.ba ?? emptyStats();
+  if (isDue(ab, now) || isDue(ba, now)) return 'due';
+  if (ab.streak >= 2 && ba.streak >= 2) return 'known';
+  const answered = ab.correct + ab.incorrect + ba.correct + ba.incorrect;
+  return answered === 0 ? 'new' : 'learning';
+}
+
+export function weightFor(
+  stats: DirectionStats | undefined,
+  now: number
+): number {
   if (!stats || stats.correct + stats.incorrect === 0) return UNSEEN_WEIGHT;
   if (stats.streak === 0) return 6 + Math.min(stats.incorrect, 6);
+  if (isDue(stats, now)) return DUE_WEIGHT;
   return Math.max(1, 5 - stats.streak);
 }
 
 export function applyResult(
   stats: DirectionStats,
-  correct: boolean
+  correct: boolean,
+  now: number
 ): DirectionStats {
   if (correct) {
     return {
       correct: stats.correct + 1,
       incorrect: stats.incorrect,
       streak: stats.streak + 1,
+      lastCorrectAt: now,
     };
   }
   return {
     correct: stats.correct,
     incorrect: stats.incorrect + 1,
     streak: 0,
+    lastCorrectAt: stats.lastCorrectAt,
   };
 }
 
@@ -66,20 +108,24 @@ export function accuracyPercent(
 
 export function deckTotals(
   cards: { id: string }[],
-  progress: Record<string, CardProgress>
-): { correct: number; incorrect: number; known: number } {
+  progress: Record<string, CardProgress>,
+  now: number
+): { correct: number; incorrect: number; known: number; due: number } {
   let correct = 0;
   let incorrect = 0;
   let known = 0;
+  let due = 0;
   for (const card of cards) {
     const stats = progress[card.id];
     const ab = stats?.ab ?? emptyStats();
     const ba = stats?.ba ?? emptyStats();
     correct += ab.correct + ba.correct;
     incorrect += ab.incorrect + ba.incorrect;
-    if (ab.streak >= 2 && ba.streak >= 2) known += 1;
+    const state = cardState(stats, now);
+    if (state === 'known') known += 1;
+    if (state === 'due') due += 1;
   }
-  return { correct, incorrect, known };
+  return { correct, incorrect, known, due };
 }
 
 function directionsFor(mode: DirectionMode): Direction[] {
@@ -141,6 +187,7 @@ function candidates(
   progress: Record<string, CardProgress>,
   directionMode: DirectionMode,
   studyMode: StudyMode,
+  now: number,
   avoidCardId?: string
 ): Candidate[] {
   const built: Candidate[] = [];
@@ -157,7 +204,7 @@ function candidates(
       const stats = progress[card.id]?.[direction];
       built.push({
         item: { card, direction },
-        weight: weightFor(stats),
+        weight: weightFor(stats, now),
       });
     }
   }
@@ -173,7 +220,7 @@ export function choiceAvailable(
   cards: StudyCard[],
   directionMode: DirectionMode
 ): boolean {
-  return candidates(cards, {}, directionMode, 'choice').length > 0;
+  return candidates(cards, {}, directionMode, 'choice', 0).length > 0;
 }
 
 export function pickWeighted<T>(
@@ -196,13 +243,15 @@ export function pickPrompt(
   directionMode: DirectionMode,
   studyMode: StudyMode,
   rng: () => number,
-  avoidCardId?: string
+  avoidCardId?: string,
+  now: number = Date.now()
 ): Prompt | null {
   const pool = candidates(
     cards,
     progress,
     directionMode,
     studyMode,
+    now,
     avoidCardId
   );
   const picked = pickWeighted(pool, rng);

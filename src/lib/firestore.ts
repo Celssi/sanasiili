@@ -24,14 +24,34 @@ import type {
 const DECKS = 'sanasiiliDecks';
 const PROGRESS = 'sanasiiliProgress';
 
-function asStats(value: unknown): DirectionStats {
+/**
+ * Answers saved before per-direction timestamps fall back to the card's
+ * `updatedAt`, so old streaks start to fade from their last answer.
+ */
+function asStats(
+  value: unknown,
+  fallbackMillis: number | null
+): DirectionStats {
   if (!value || typeof value !== 'object') return emptyStats();
   const stats = value as Partial<DirectionStats>;
+  const streak = typeof stats.streak === 'number' ? stats.streak : 0;
+  const lastCorrectAt =
+    typeof stats.lastCorrectAt === 'number'
+      ? stats.lastCorrectAt
+      : streak > 0
+        ? fallbackMillis
+        : null;
   return {
     correct: typeof stats.correct === 'number' ? stats.correct : 0,
     incorrect: typeof stats.incorrect === 'number' ? stats.incorrect : 0,
-    streak: typeof stats.streak === 'number' ? stats.streak : 0,
+    streak,
+    lastCorrectAt,
   };
+}
+
+function millisOf(value: unknown): number | null {
+  const stamp = value as { toMillis?: () => number } | null | undefined;
+  return typeof stamp?.toMillis === 'function' ? stamp.toMillis() : null;
 }
 
 function asCards(value: unknown): Card[] {
@@ -122,10 +142,11 @@ export function subscribeProgress(
       const progress: ProgressMap = {};
       for (const item of snapshot.docs) {
         const data = item.data();
+        const updated = millisOf(data.updatedAt);
         progress[item.id] = {
           deckId: typeof data.deckId === 'string' ? data.deckId : '',
-          ab: asStats(data.ab),
-          ba: asStats(data.ba),
+          ab: asStats(data.ab, updated),
+          ba: asStats(data.ba, updated),
         };
       }
       onData(progress);
@@ -145,12 +166,14 @@ export async function recordAnswer(input: {
   await runTransaction(db, async transaction => {
     const snapshot = await transaction.get(ref);
     const data = snapshot.exists() ? snapshot.data() : {};
-    const ab = asStats(data.ab);
-    const ba = asStats(data.ba);
+    const updated = millisOf(data.updatedAt);
+    const ab = asStats(data.ab, updated);
+    const ba = asStats(data.ba, updated);
+    const now = Date.now();
     transaction.set(ref, {
       deckId: input.deckId,
-      ab: input.direction === 'ab' ? applyResult(ab, input.correct) : ab,
-      ba: input.direction === 'ba' ? applyResult(ba, input.correct) : ba,
+      ab: input.direction === 'ab' ? applyResult(ab, input.correct, now) : ab,
+      ba: input.direction === 'ba' ? applyResult(ba, input.correct, now) : ba,
       updatedAt: serverTimestamp(),
     });
   });

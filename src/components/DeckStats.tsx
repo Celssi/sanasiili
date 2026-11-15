@@ -12,10 +12,13 @@ import {
 import { LuPlay } from 'react-icons/lu';
 import {
   accuracyPercent,
+  cardState,
   deckTotals,
   emptyStats,
   weightFor,
+  type CardState,
 } from '@/lib/scheduling';
+import { useNow } from '@/hooks/useNow';
 import { PageHeader, Panel, StatTile } from '@/components/ui/layout';
 import type { Deck, DirectionStats, ProgressMap } from '@/types';
 
@@ -36,13 +39,20 @@ function SideStat({ label, stats }: { label: string; stats: DirectionStats }) {
 }
 
 function StatusBadge({
-  known,
+  state,
   percent,
 }: {
-  known: boolean;
+  state: CardState;
   percent: number | null;
 }) {
-  if (known) {
+  if (state === 'due') {
+    return (
+      <Badge colorPalette="blue" variant="subtle" borderRadius="full" px={2.5}>
+        Kertaa
+      </Badge>
+    );
+  }
+  if (state === 'known') {
     return (
       <Badge colorPalette="green" variant="subtle" borderRadius="full" px={2.5}>
         Hallussa
@@ -83,18 +93,19 @@ export function DeckStats({
   onQuiz?: () => void;
   ownerGenitive?: string;
 }) {
-  const totals = deckTotals(deck.cards, progress);
+  const now = useNow();
+  const totals = deckTotals(deck.cards, progress, now);
   const percent = accuracyPercent(totals.correct, totals.incorrect);
   const rows = [...deck.cards].sort((left, right) => {
     const leftStats = progress[left.id];
     const rightStats = progress[right.id];
     const leftWeight = Math.max(
-      weightFor(leftStats?.ab),
-      weightFor(leftStats?.ba)
+      weightFor(leftStats?.ab, now),
+      weightFor(leftStats?.ba, now)
     );
     const rightWeight = Math.max(
-      weightFor(rightStats?.ab),
-      weightFor(rightStats?.ba)
+      weightFor(rightStats?.ab, now),
+      weightFor(rightStats?.ba, now)
     );
     return rightWeight - leftWeight;
   });
@@ -129,6 +140,7 @@ export function DeckStats({
         <StatTile
           label="Hallussa"
           value={`${totals.known}/${deck.cards.length}`}
+          hint={totals.due > 0 ? `${totals.due} kerrattavana` : undefined}
         />
         <StatTile
           label="Oikein"
@@ -145,7 +157,7 @@ export function DeckStats({
           const stats = progress[card.id];
           const ab = stats?.ab ?? emptyStats();
           const ba = stats?.ba ?? emptyStats();
-          const known = ab.streak >= 2 && ba.streak >= 2;
+          const state = cardState(stats, now);
           const cardPercent = accuracyPercent(
             ab.correct + ba.correct,
             ab.incorrect + ba.incorrect
@@ -178,7 +190,7 @@ export function DeckStats({
                   </HStack>
                 </Box>
                 <Box flexShrink={0} pt={0.5}>
-                  <StatusBadge known={known} percent={cardPercent} />
+                  <StatusBadge state={state} percent={cardPercent} />
                 </Box>
               </HStack>
             </Box>
@@ -187,7 +199,10 @@ export function DeckStats({
       </Panel>
       <Text fontSize="sm" color="fg.subtle" px={1}>
         Kortti on hallussa, kun molemmat suunnat ovat menneet oikein vähintään
-        kahdesti peräkkäin.
+        kahdesti peräkkäin. Osaaminen haalistuu ajan myötä: mitä pidempi
+        oikeiden vastausten putki, sitä kauemmin kortti pysyy hallussa (päivästä
+        kuukauteen). Sen jälkeen kortti on kerrattavana ja tulee kyselyssä
+        useammin vastaan.
       </Text>
     </VStack>
   );

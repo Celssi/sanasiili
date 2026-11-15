@@ -20,6 +20,8 @@ export type DirectionStats = {
   correct: number;
   incorrect: number;
   streak: number;
+  /** Epoch ms of the latest correct answer, null when never correct. */
+  lastCorrectAt: number | null;
 };
 
 export type CardProgress = {

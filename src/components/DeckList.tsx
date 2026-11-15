@@ -21,6 +21,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 import { accuracyPercent, deckTotals } from '@/lib/scheduling';
+import { useNow } from '@/hooks/useNow';
 import { groupBySubject, NO_SUBJECT_LABEL, subjectsOf } from '@/lib/subjects';
 import {
   ActionBar,
@@ -50,7 +51,8 @@ function DeckCard({
   /** Missing when the viewer manages someone else's lists. */
   onQuiz?: () => void;
 }) {
-  const totals = deckTotals(deck.cards, progress);
+  const now = useNow();
+  const totals = deckTotals(deck.cards, progress, now);
   const percent = accuracyPercent(totals.correct, totals.incorrect);
   const total = deck.cards.length;
   const done = total > 0 && totals.known === total;
@@ -105,6 +107,7 @@ function DeckCard({
             />
             <Text fontSize="xs" color="fg.subtle" mt={1.5}>
               {done ? 'Kaikki hallussa' : `${totals.known}/${total} hallussa`}
+              {totals.due > 0 ? ` · ${totals.due} kerrattavana` : ''}
             </Text>
           </Box>
           <HStack gap={2}>
@@ -222,13 +225,18 @@ function Overview({
   progress: ProgressMap;
 }) {
   const cards = decks.flatMap(deck => deck.cards);
-  const totals = deckTotals(cards, progress);
+  const now = useNow();
+  const totals = deckTotals(cards, progress, now);
   const percent = accuracyPercent(totals.correct, totals.incorrect);
   const answers = totals.correct + totals.incorrect;
   return (
     <SimpleGrid columns={3} gap={{ base: 2, md: 3 }}>
       <StatTile label="Kortteja" value={cards.length} />
-      <StatTile label="Hallussa" value={totals.known} />
+      <StatTile
+        label="Hallussa"
+        value={totals.known}
+        hint={totals.due > 0 ? `${totals.due} kerrattavana` : undefined}
+      />
       <StatTile
         label="Oikein"
         value={percent === null ? '–' : `${percent} %`}

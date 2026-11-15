@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Box,
   Button,
@@ -13,13 +13,27 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react';
-import { LuDownload, LuLogOut, LuMonitor, LuMoon, LuSun } from 'react-icons/lu';
+import {
+  LuBookOpen,
+  LuDownload,
+  LuLanguages,
+  LuLogOut,
+  LuMonitor,
+  LuMoon,
+  LuSun,
+} from 'react-icons/lu';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/context/AuthContext';
 import { usePWA } from '@/hooks/usePWA';
 import { reconcileCards } from '@/lib/deckText';
 import { subjectsOf } from '@/lib/subjects';
-import { childrenOf, nameForms, type NameForms } from '@/lib/family';
+import {
+  childrenOf,
+  nameForms,
+  roleOf,
+  ROLE_LABELS,
+  type NameForms,
+} from '@/lib/family';
 import {
   deleteDeck,
   recordAnswer,
@@ -38,6 +52,7 @@ import { DeckStats } from '@/components/DeckStats';
 import { QuizSetup } from '@/components/QuizSetup';
 import { QuizSession } from '@/components/QuizSession';
 import { ApplySession } from '@/components/ApplySession';
+import { MaterialScreens } from '@/components/MaterialScreens';
 import { LevelPicker } from '@/components/LevelPicker';
 import { DEFAULT_LEVEL } from '@/lib/levels';
 import type { ApplySettings } from '@/components/QuizSetup';
@@ -254,6 +269,9 @@ function StudyHeader({
                   <Text fontSize="sm" fontWeight="medium" truncate>
                     {email}
                   </Text>
+                  <Text fontSize="xs" color="fg.muted" mt={0.5}>
+                    Rooli: {ROLE_LABELS[roleOf(email)]}
+                  </Text>
                 </Box>
                 <Menu.Separator />
                 <ThemeChoice />
@@ -273,6 +291,54 @@ function StudyHeader({
         </HStack>
       </HStack>
     </Box>
+  );
+}
+
+type Section = 'decks' | 'materials';
+
+function SectionSwitch({
+  section,
+  onSection,
+}: {
+  section: Section;
+  onSection: (section: Section) => void;
+}) {
+  const options: { id: Section; label: string; icon: ReactNode }[] = [
+    { id: 'decks', label: 'Sanalistat', icon: <LuLanguages /> },
+    { id: 'materials', label: 'Aineistot', icon: <LuBookOpen /> },
+  ];
+  return (
+    <HStack
+      role="group"
+      aria-label="Osio"
+      gap={0}
+      mb={{ base: 5, md: 6 }}
+      borderBottomWidth="1px"
+      borderColor="border"
+    >
+      {options.map(option => {
+        const active = option.id === section;
+        return (
+          <Button
+            key={option.id}
+            variant="ghost"
+            borderRadius="0"
+            px={4}
+            minH="44px"
+            mb="-1px"
+            borderBottomWidth="2px"
+            borderColor={active ? 'orange.solid' : 'transparent'}
+            color={active ? 'fg' : 'fg.muted'}
+            fontWeight={active ? 'semibold' : 'medium'}
+            aria-pressed={active}
+            onClick={() => onSection(option.id)}
+          >
+            {option.icon}
+            {option.label}
+          </Button>
+        );
+      })}
+    </HStack>
   );
 }
 
@@ -605,6 +671,9 @@ export function StudyApp() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
   const [view, setView] = useState<View>({ kind: 'list' });
+  const [section, setSection] = useState<Section>('decks');
+  // Bumped by the logo button so the materials screens return to their list.
+  const [homeTick, setHomeTick] = useState(0);
   const [direction, setDirection] = useState<DirectionMode>('mixed');
   const [mode, setMode] = useState<SetupMode>('think');
   const [level, setLevel] = useState(DEFAULT_LEVEL);
@@ -617,6 +686,13 @@ export function StudyApp() {
   const navigate = (next: View) => {
     setView(next);
     window.scrollTo({ top: 0 });
+  };
+
+  const changeLevel = (next: number) => {
+    setLevel(next);
+    saveSentenceLevel({ learner: owner, level: next, email }).catch(() =>
+      toaster.error({ title: 'Tason tallennus epäonnistui' })
+    );
   };
 
   const switchOwner = (next: string) => {
@@ -657,7 +733,10 @@ export function StudyApp() {
       <StudyHeader
         email={email}
         isInstallable={isInstallable}
-        onHome={() => navigate({ kind: 'list' })}
+        onHome={() => {
+          navigate({ kind: 'list' });
+          setHomeTick(tick => tick + 1);
+        }}
         onInstall={() => void installPWA()}
         onSignOut={() => void signOut()}
       />
@@ -680,48 +759,61 @@ export function StudyApp() {
         {error ? (
           <Alert status="error" title={error} borderRadius="xl" mb={4} />
         ) : null}
-        {decks === null ? (
+        {section === 'materials' ? (
+          <MaterialScreens
+            key={`${owner}-${homeTick}`}
+            email={email}
+            owner={owner}
+            managed={managed}
+            progress={progress}
+            level={level}
+            onLevel={changeLevel}
+            switcher={
+              <SectionSwitch section={section} onSection={setSection} />
+            }
+          />
+        ) : decks === null ? (
           <HStack justify="center" py={16}>
             <Spinner color="orange.solid" />
           </HStack>
         ) : (
-          <StudyScreens
-            decks={decks}
-            progress={progress}
-            selectedIds={selectedIds}
-            view={view}
-            direction={direction}
-            mode={mode}
-            length={length}
-            apply={apply}
-            level={level}
-            email={email}
-            owner={owner}
-            managed={managed}
-            subjectFilter={subjectFilter}
-            onSubjectFilter={setSubjectFilter}
-            onSelectedIds={setSelectedIds}
-            onView={navigate}
-            onDirection={setDirection}
-            onMode={setMode}
-            onLength={setLength}
-            onApply={setApply}
-            onLevel={next => {
-              setLevel(next);
-              saveSentenceLevel({ learner: owner, level: next, email }).catch(
-                () => toaster.error({ title: 'Tason tallennus epäonnistui' })
-              );
-            }}
-            onGrade={(prompt, correct) =>
-              recordAnswer({
-                email,
-                cardId: prompt.cardId,
-                deckId: prompt.deckId,
-                direction: prompt.direction,
-                correct,
-              })
-            }
-          />
+          <>
+            {view.kind === 'list' ? (
+              <SectionSwitch section={section} onSection={setSection} />
+            ) : null}
+            <StudyScreens
+              decks={decks}
+              progress={progress}
+              selectedIds={selectedIds}
+              view={view}
+              direction={direction}
+              mode={mode}
+              length={length}
+              apply={apply}
+              level={level}
+              email={email}
+              owner={owner}
+              managed={managed}
+              subjectFilter={subjectFilter}
+              onSubjectFilter={setSubjectFilter}
+              onSelectedIds={setSelectedIds}
+              onView={navigate}
+              onDirection={setDirection}
+              onMode={setMode}
+              onLength={setLength}
+              onApply={setApply}
+              onLevel={changeLevel}
+              onGrade={(prompt, correct) =>
+                recordAnswer({
+                  email,
+                  cardId: prompt.cardId,
+                  deckId: prompt.deckId,
+                  direction: prompt.direction,
+                  correct,
+                })
+              }
+            />
+          </>
         )}
       </Container>
     </Box>

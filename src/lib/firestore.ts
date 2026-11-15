@@ -14,6 +14,8 @@ import { db } from '@/lib/firebase';
 import { applyResult, emptyStats } from '@/lib/scheduling';
 import { DEFAULT_LEVEL, isLevelId } from '@/lib/levels';
 import type {
+  Material,
+  Piece,
   Card,
   CardProgress,
   Deck,
@@ -25,6 +27,7 @@ import type {
 const DECKS = 'sanasiiliDecks';
 const PROGRESS = 'sanasiiliProgress';
 const SETTINGS = 'sanasiiliSettings';
+const MATERIALS = 'sanasiiliMaterials';
 
 /**
  * Answers saved before per-direction timestamps fall back to the card's
@@ -207,4 +210,93 @@ export async function saveSentenceLevel(input: {
     updatedAt: serverTimestamp(),
     updatedBy: input.email,
   });
+}
+
+const PIECE_KINDS = new Set(['fact', 'concept', 'skill']);
+
+function asPieces(value: unknown): Piece[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap(item => {
+    if (!item || typeof item !== 'object') return [];
+    const piece = item as Partial<Piece>;
+    if (!piece.id || !piece.text || !PIECE_KINDS.has(piece.kind ?? '')) {
+      return [];
+    }
+    return [
+      {
+        id: piece.id,
+        kind: piece.kind as Piece['kind'],
+        text: piece.text,
+        example: typeof piece.example === 'string' ? piece.example : '',
+      },
+    ];
+  });
+}
+
+function toMaterial(id: string, data: DocumentData): Material {
+  return {
+    id,
+    subject: typeof data.subject === 'string' ? data.subject.trim() : '',
+    title: typeof data.title === 'string' ? data.title : 'Nimetön',
+    summary: typeof data.summary === 'string' ? data.summary : '',
+    pieces: asPieces(data.pieces),
+  };
+}
+
+/** Study materials owned by `owner`, newest first. */
+export function subscribeMaterials(
+  owner: string,
+  onData: (materials: Material[]) => void,
+  onError: (error: Error) => void
+) {
+  const materialsQuery = query(
+    collection(db, MATERIALS),
+    where('owner', '==', owner)
+  );
+  return onSnapshot(
+    materialsQuery,
+    snapshot => {
+      const sorted = [...snapshot.docs].sort(
+        (left, right) =>
+          updatedMillis(right.data()) - updatedMillis(left.data())
+      );
+      onData(sorted.map(item => toMaterial(item.id, item.data())));
+    },
+    error => onError(error)
+  );
+}
+
+export async function saveMaterial(input: {
+  id?: string;
+  subject: string;
+  title: string;
+  summary: string;
+  pieces: Piece[];
+  owner: string;
+  email: string;
+}): Promise<string> {
+  const creating = !input.id;
+  const id = input.id ?? doc(collection(db, MATERIALS)).id;
+  await setDoc(
+    doc(db, MATERIALS, id),
+    {
+      subject: input.subject,
+      title: input.title,
+      summary: input.summary,
+      pieces: input.pieces,
+      updatedAt: serverTimestamp(),
+      updatedBy: input.email,
+      ...(creating ? { owner: input.owner, createdAt: serverTimestamp() } : {}),
+    },
+    { merge: true }
+  );
+  return id;
+}
+
+export async function deleteMaterial(id: string): Promise<void> {
+  await deleteDoc(doc(db, MATERIALS, id));
+}
+
+export function newPieceId(): string {
+  return doc(collection(db, MATERIALS)).id;
 }

@@ -39,3 +39,24 @@ export type SessionLength =
   | { kind: 'free' }
   | { kind: 'count'; count: number }
   | { kind: 'time'; minutes: number };
+
+/** fact = a thing to remember, concept = a term to explain, skill = a task type such as a calculation. */
+export type PieceKind = 'fact' | 'concept' | 'skill';
+
+/** One small, checkable piece of a study material. */
+export type Piece = {
+  id: string;
+  kind: PieceKind;
+  text: string;
+  /** Example task for skills, empty otherwise. */
+  example: string;
+};
+
+/** Study material made from textbook pages, e.g. one chapter. */
+export type Material = {
+  id: string;
+  subject: string;
+  title: string;
+  summary: string;
+  pieces: Piece[];
+};

@@ -9,14 +9,39 @@ export const GUARDIANS: Record<string, string[]> = {
   ],
 };
 
-const NAMES: Record<string, string> = {
-  'lauri.mukkala.fi@gmail.com': 'Lauri',
-  'henna.ahlqvist@gmail.com': 'Henna',
-  'leevi.mukkala@gmail.com': 'Leevi',
+export type AccountRole = 'parent' | 'child';
+
+/**
+ * Every account's name and role. Only parents may add study materials.
+ * Keep the parent list in sync with `firestore.rules` (`isParent`).
+ */
+export const ACCOUNTS: Record<string, { name: string; role: AccountRole }> = {
+  'lauri.mukkala.fi@gmail.com': { name: 'Lauri', role: 'parent' },
+  'henna.ahlqvist@gmail.com': { name: 'Henna', role: 'parent' },
+  'leevi.mukkala@gmail.com': { name: 'Leevi', role: 'child' },
 };
 
+/** Accounts not listed default to the more limited child role. */
+export function roleOf(email: string): AccountRole {
+  return ACCOUNTS[email]?.role ?? 'child';
+}
+
+export function isParent(email: string): boolean {
+  return roleOf(email) === 'parent';
+}
+
+export const ROLE_LABELS: Record<AccountRole, string> = {
+  parent: 'Vanhempi',
+  child: 'Lapsi',
+};
+
+/** Parents may add materials for themselves and for their children. */
+export function canAddMaterials(viewer: string, owner: string): boolean {
+  return isParent(viewer) && canManage(viewer, owner);
+}
+
 export function displayName(email: string): string {
-  const known = NAMES[email];
+  const known = ACCOUNTS[email]?.name;
   if (known) return known;
   const local = email.split('@')[0] ?? email;
   const first = local.split(/[._-]/)[0] ?? local;

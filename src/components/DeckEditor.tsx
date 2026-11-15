@@ -60,31 +60,38 @@ function IssueList({ issues }: { issues: ParseIssue[] }) {
   );
 }
 
-function SubjectField({
+export function SubjectField({
   id,
   value,
   subjects,
   onChange,
+  required = false,
+  placeholder = 'Esimerkiksi Englanti',
 }: {
   id: string;
   value: string;
   subjects: string[];
   onChange: (value: string) => void;
+  required?: boolean;
+  placeholder?: string;
 }) {
   const current = normalizeSubject(value);
   return (
     <Box>
       <chakra.label htmlFor={id} fontWeight="medium" mb={2} display="block">
-        Oppiaine{' '}
-        <Text as="span" color="fg.subtle" fontWeight="normal">
-          (valinnainen)
-        </Text>
+        Oppiaine
+        {required ? null : (
+          <Text as="span" color="fg.subtle" fontWeight="normal">
+            {' '}
+            (valinnainen)
+          </Text>
+        )}
       </chakra.label>
       <Input
         id={id}
         value={value}
         onChange={event => onChange(event.target.value)}
-        placeholder="Esimerkiksi Englanti"
+        placeholder={placeholder}
         bg="bg"
         borderColor="border.emphasized"
         borderRadius="xl"

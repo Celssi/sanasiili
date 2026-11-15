@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canManage, childrenOf, displayName } from './family.ts';
+import {
+  canAddMaterials,
+  canManage,
+  childrenOf,
+  displayName,
+  roleOf,
+} from './family.ts';
 
 const lauri = 'lauri.mukkala.fi@gmail.com';
 const henna = 'henna.ahlqvist@gmail.com';
@@ -22,4 +28,14 @@ test('children are listed only for guardians', () => {
 test('display names', () => {
   assert.equal(displayName(leevi), 'Leevi');
   assert.equal(displayName('maija.meikalainen@example.com'), 'Maija');
+});
+
+test('only parents add materials, for themselves or their child', () => {
+  assert.equal(roleOf(lauri), 'parent');
+  assert.equal(roleOf(leevi), 'child');
+  assert.equal(roleOf('someone@example.com'), 'child');
+  assert.equal(canAddMaterials(lauri, leevi), true);
+  assert.equal(canAddMaterials(henna, henna), true);
+  assert.equal(canAddMaterials(leevi, leevi), false);
+  assert.equal(canAddMaterials(lauri, henna), false);
 });

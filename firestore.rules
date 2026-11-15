@@ -24,6 +24,11 @@ service cloud.firestore {
         && me() in ['lauri.mukkala.fi@gmail.com', 'henna.ahlqvist@gmail.com'];
     }
 
+    // Keep in sync with ACCOUNTS in src/lib/family.ts.
+    function isParent() {
+      return me() in ['lauri.mukkala.fi@gmail.com', 'henna.ahlqvist@gmail.com'];
+    }
+
     function canManage(owner) {
       return isAuthenticated() && isAllowedUser()
         && owner is string
@@ -35,6 +40,16 @@ service cloud.firestore {
       allow create: if canManage(request.resource.data.owner);
       allow update: if canManage(resource.data.owner)
         && request.resource.data.owner == resource.data.owner;
+    }
+
+    // Study materials made from textbook pages. Everyone reads their own and
+    // their child's; only parents add, edit or remove them.
+    match /sanasiiliMaterials/{materialId} {
+      allow read: if canManage(resource.data.owner);
+      allow create: if isParent() && canManage(request.resource.data.owner);
+      allow update: if isParent() && canManage(resource.data.owner)
+        && request.resource.data.owner == resource.data.owner;
+      allow delete: if isParent() && canManage(resource.data.owner);
     }
 
     // Learner settings such as the sentence level. Parents may adjust them.

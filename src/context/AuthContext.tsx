@@ -15,14 +15,13 @@ import {
   signOut as firebaseSignOut,
   onAuthStateChanged,
 } from 'firebase/auth';
-import { auth, googleProvider, ALLOWED_EMAILS } from '@/lib/firebase';
+import { auth, googleProvider } from '@/lib/firebase';
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
-  isAllowedUser: (email: string | null) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -35,20 +34,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const isAllowedUser = useCallback((email: string | null): boolean => {
-    return email ? ALLOWED_EMAILS.includes(email) : false;
-  }, []);
-
   useEffect(() => {
     const timeout = window.setTimeout(() => setLoading(false), 4000);
-    const unsubscribe = onAuthStateChanged(auth, async firebaseUser => {
+    const unsubscribe = onAuthStateChanged(auth, firebaseUser => {
       window.clearTimeout(timeout);
-      if (firebaseUser && !isAllowedUser(firebaseUser.email)) {
-        await firebaseSignOut(auth);
-        setUser(null);
-        setLoading(false);
-        return;
-      }
       setUser(firebaseUser);
       setLoading(false);
     });
@@ -57,17 +46,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(timeout);
       unsubscribe();
     };
-  }, [isAllowedUser]);
+  }, []);
 
   const signInWithGoogle = useCallback(async () => {
-    const result = await signInWithPopup(auth, googleProvider);
-    if (!isAllowedUser(result.user.email)) {
-      await firebaseSignOut(auth);
-      throw new Error(
-        'Pääsy estetty. Tämä sovellus on saatavilla vain valtuutetuille käyttäjille.'
-      );
-    }
-  }, [isAllowedUser]);
+    await signInWithPopup(auth, googleProvider);
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -75,9 +58,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       signInWithGoogle,
       signOut,
-      isAllowedUser,
     }),
-    [user, loading, signInWithGoogle, isAllowedUser]
+    [user, loading, signInWithGoogle]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

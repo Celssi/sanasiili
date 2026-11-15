@@ -1,62 +1,26 @@
 /**
- * Who may manage whose word lists. Keep in sync with `firestore.rules`
- * (functions `isGuardianOf`).
+ * Account roles and Finnish name forms. Who is whose parent lives in
+ * Firestore (`sanasiiliLinks`), approved by the parent; see `firestore.rules`.
  */
-export const GUARDIANS: Record<string, string[]> = {
-  'leevi.mukkala@gmail.com': [
-    'lauri.mukkala.fi@gmail.com',
-    'henna.ahlqvist@gmail.com',
-  ],
-};
 
 export type AccountRole = 'parent' | 'child';
-
-/**
- * Every account's name and role. Only parents may add study materials.
- * Keep the parent list in sync with `firestore.rules` (`isParent`).
- */
-export const ACCOUNTS: Record<string, { name: string; role: AccountRole }> = {
-  'lauri.mukkala.fi@gmail.com': { name: 'Lauri', role: 'parent' },
-  'henna.ahlqvist@gmail.com': { name: 'Henna', role: 'parent' },
-  'leevi.mukkala@gmail.com': { name: 'Leevi', role: 'child' },
-};
-
-/** Accounts not listed default to the more limited child role. */
-export function roleOf(email: string): AccountRole {
-  return ACCOUNTS[email]?.role ?? 'child';
-}
-
-export function isParent(email: string): boolean {
-  return roleOf(email) === 'parent';
-}
 
 export const ROLE_LABELS: Record<AccountRole, string> = {
   parent: 'Vanhempi',
   child: 'Lapsi',
 };
 
-/** Parents may add materials for themselves and for their children. */
-export function canAddMaterials(viewer: string, owner: string): boolean {
-  return isParent(viewer) && canManage(viewer, owner);
-}
-
+/** A readable first name from an email address, used when no name is known. */
 export function displayName(email: string): string {
-  const known = ACCOUNTS[email]?.name;
-  if (known) return known;
   const local = email.split('@')[0] ?? email;
   const first = local.split(/[._-]/)[0] ?? local;
   return first.charAt(0).toUpperCase() + first.slice(1);
 }
 
-/** Accounts whose lists `email` may manage, not including their own. */
-export function childrenOf(email: string): string[] {
-  return Object.entries(GUARDIANS)
-    .filter(([, guardians]) => guardians.includes(email))
-    .map(([child]) => child);
-}
-
-export function canManage(viewer: string, owner: string): boolean {
-  return viewer === owner || (GUARDIANS[owner]?.includes(viewer) ?? false);
+/** First word of a Google display name, e.g. "Leevi" from "Leevi Mukkala". */
+export function firstName(displayNameValue: string | null, email: string) {
+  const first = displayNameValue?.trim().split(/\s+/)[0];
+  return first || displayName(email);
 }
 
 export type NameForms = {
@@ -68,8 +32,44 @@ export type NameForms = {
   allative: string;
 };
 
-/** Finnish case forms for first names that end in a vowel. */
-export function nameForms(email: string): NameForms {
-  const name = displayName(email);
-  return { name, genitive: `${name}n`, allative: `${name}lle` };
+/**
+ * Finnish case forms. Names ending in a consonant get a connecting vowel
+ * (Daniel → Danielin), which is right for most first names.
+ */
+export function nameForms(name: string): NameForms {
+  const vowelEnd = /[aeiouyäö]$/i.test(name);
+  const stem = vowelEnd ? name : `${name}i`;
+  return { name, genitive: `${stem}n`, allative: `${stem}lle` };
+}
+
+export const MAX_PARENTS = 2;
+
+export function normalizeEmail(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+export function isEmail(value: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+/**
+ * Checks the parent addresses a child typed. Returns the cleaned list, or a
+ * Finnish message explaining what to fix.
+ */
+export function checkParents(
+  values: string[],
+  self: string
+): { parents: string[] } | { error: string } {
+  const parents = [...new Set(values.map(normalizeEmail).filter(Boolean))];
+  if (parents.length === 0)
+    return { error: 'Anna vähintään yhden vanhemman sähköposti.' };
+  if (parents.length > MAX_PARENTS) {
+    return { error: `Vanhempia voi olla enintään ${MAX_PARENTS}.` };
+  }
+  const invalid = parents.find(email => !isEmail(email));
+  if (invalid) return { error: `Tarkista sähköposti ${invalid}.` };
+  if (parents.includes(normalizeEmail(self))) {
+    return { error: 'Et voi lisätä itseäsi vanhemmaksi.' };
+  }
+  return { parents };
 }

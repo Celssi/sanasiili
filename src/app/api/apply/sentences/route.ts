@@ -1,9 +1,9 @@
 import { languagesFor, parseSentenceRequest } from '@/lib/application';
-import { allowedUserEmail } from '@/lib/server/auth';
+import { registeredUser } from '@/lib/server/auth';
 import { ClaudeUnavailable, makeSentences } from '@/lib/server/claude';
 
 export async function POST(request: Request) {
-  if (!(await allowedUserEmail(request))) {
+  if (!(await registeredUser(request))) {
     return Response.json({ error: 'Kirjaudu sisään.' }, { status: 401 });
   }
   const body = parseSentenceRequest(await request.json().catch(() => null));

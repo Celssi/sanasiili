@@ -2,37 +2,83 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isAuthenticated() {
-      return request.auth != null;
-    }
-
-    function isAllowedUser() {
-      return request.auth.token.email in [
-        'lauri.mukkala.fi@gmail.com',
-        'henna.ahlqvist@gmail.com',
-        'leevi.mukkala@gmail.com'
-      ];
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
     }
 
     function me() {
       return request.auth.token.email;
     }
 
-    // Parents may manage their child's lists and read the child's results.
-    // Keep in sync with src/lib/family.ts.
-    function isGuardianOf(owner) {
-      return owner == 'leevi.mukkala@gmail.com'
-        && me() in ['lauri.mukkala.fi@gmail.com', 'henna.ahlqvist@gmail.com'];
+    function accountPath(email) {
+      return /databases/$(database)/documents/sanasiiliAccounts/$(email);
     }
 
-    // Keep in sync with ACCOUNTS in src/lib/family.ts.
+    function linkPath(child, parent) {
+      return /databases/$(database)/documents/sanasiiliLinks/$(child + '__' + parent);
+    }
+
     function isParent() {
-      return me() in ['lauri.mukkala.fi@gmail.com', 'henna.ahlqvist@gmail.com'];
+      return isAuthenticated()
+        && exists(accountPath(me()))
+        && get(accountPath(me())).data.role == 'parent';
+    }
+
+    // A parent manages a child only after approving the child's request.
+    function isGuardianOf(owner) {
+      return exists(linkPath(owner, me()))
+        && get(linkPath(owner, me())).data.status == 'approved';
     }
 
     function canManage(owner) {
-      return isAuthenticated() && isAllowedUser()
+      return isAuthenticated()
         && owner is string
         && (me() == owner || isGuardianOf(owner));
+    }
+
+    function validAccount(data, email) {
+      return data.keys().hasOnly(['role', 'name', 'parents', 'createdAt', 'updatedAt'])
+        && data.role in ['parent', 'child']
+        && data.name is string && data.name.size() <= 60
+        && data.parents is list
+        && data.parents.size() <= 2
+        && !(email in data.parents)
+        && (data.role == 'child' || data.parents.size() == 0);
+    }
+
+    // One account per Google address. The role is chosen once.
+    match /sanasiiliAccounts/{email} {
+      allow read: if isAuthenticated()
+        && (me() == email
+          || exists(linkPath(email, me()))
+          || exists(linkPath(me(), email)));
+      allow create: if isAuthenticated() && me() == email
+        && validAccount(request.resource.data, email);
+      allow update: if isAuthenticated() && me() == email
+        && validAccount(request.resource.data, email)
+        && request.resource.data.role == resource.data.role;
+    }
+
+    // A child's request to a parent, id `child__parent`. Only the named
+    // parent can approve it; either side can remove it.
+    match /sanasiiliLinks/{linkId} {
+      allow read: if isAuthenticated()
+        && (resource.data.child == me() || resource.data.parent == me());
+      allow create: if isAuthenticated()
+        && request.resource.data.child == me()
+        && linkId == me() + '__' + request.resource.data.parent
+        && request.resource.data.keys().hasOnly(['child', 'parent', 'status', 'childName', 'createdAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.childName is string
+        && getAfter(accountPath(me())).data.role == 'child'
+        && request.resource.data.parent in getAfter(accountPath(me())).data.parents;
+      allow update: if isParent()
+        && resource.data.parent == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'approvedAt'])
+        && request.resource.data.status == 'approved';
+      allow delete: if isAuthenticated()
+        && (resource.data.child == me() || resource.data.parent == me());
     }
 
     match /sanasiiliDecks/{deckId} {
@@ -64,11 +110,11 @@ service cloud.firestore {
 
     match /sanasiiliProgress/{email} {
       allow read: if canManage(email);
-      allow write: if isAuthenticated() && isAllowedUser() && me() == email;
+      allow write: if isAuthenticated() && me() == email;
 
       match /cards/{cardId} {
         allow read: if canManage(email);
-        allow write: if isAuthenticated() && isAllowedUser() && me() == email;
+        allow write: if isAuthenticated() && me() == email;
       }
     }
   }

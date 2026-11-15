@@ -21,19 +21,16 @@ import {
   LuMonitor,
   LuMoon,
   LuSun,
+  LuUsers,
 } from 'react-icons/lu';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/context/AuthContext';
 import { usePWA } from '@/hooks/usePWA';
 import { reconcileCards } from '@/lib/deckText';
 import { subjectsOf } from '@/lib/subjects';
-import {
-  childrenOf,
-  nameForms,
-  roleOf,
-  ROLE_LABELS,
-  type NameForms,
-} from '@/lib/family';
+import { nameForms, ROLE_LABELS, type NameForms } from '@/lib/family';
+import { subscribeLinks, type Account, type Link } from '@/lib/accounts';
+import { FamilyPage, ParentRequests } from '@/components/FamilyPage';
 import {
   deleteDeck,
   recordAnswer,
@@ -170,19 +167,22 @@ function ThemeChoice() {
 }
 
 function StudyHeader({
-  email,
+  account,
   isInstallable,
   onHome,
   onInstall,
+  onFamily,
   onSignOut,
 }: {
-  email: string;
+  account: Account;
   isInstallable: boolean;
   onHome: () => void;
   onInstall: () => void;
+  onFamily: () => void;
   onSignOut: () => void;
 }) {
-  const initial = (email.trim()[0] ?? '?').toUpperCase();
+  const email = account.email;
+  const initial = (account.name.trim()[0] ?? email[0] ?? '?').toUpperCase();
   return (
     <Box
       as="header"
@@ -270,9 +270,18 @@ function StudyHeader({
                     {email}
                   </Text>
                   <Text fontSize="xs" color="fg.muted" mt={0.5}>
-                    Rooli: {ROLE_LABELS[roleOf(email)]}
+                    {account.name} · {ROLE_LABELS[account.role]}
                   </Text>
                 </Box>
+                <Menu.Item
+                  value="family"
+                  borderRadius="lg"
+                  cursor="pointer"
+                  onSelect={onFamily}
+                >
+                  <LuUsers />
+                  {account.role === 'parent' ? 'Lapset' : 'Vanhemmat'}
+                </Menu.Item>
                 <Menu.Separator />
                 <ThemeChoice />
                 <Menu.Separator />
@@ -295,6 +304,62 @@ function StudyHeader({
 }
 
 type Section = 'decks' | 'materials';
+
+/** Children whose parent link this account has approved. */
+function approvedChildren(account: Account, links: Link[]) {
+  if (account.role !== 'parent') return [];
+  return links
+    .filter(link => link.status === 'approved')
+    .map(link => ({ email: link.child, name: link.childName }));
+}
+
+function FamilyBanner({
+  account,
+  links,
+  onOpen,
+}: {
+  account: Account;
+  links: Link[];
+  onOpen: () => void;
+}) {
+  return account.role === 'parent' ? (
+    <ParentRequests links={links} />
+  ) : (
+    <ChildPendingNotice links={links} onOpen={onOpen} />
+  );
+}
+
+/** Reminds a child that a parent has not approved the request yet. */
+function ChildPendingNotice({
+  links,
+  onOpen,
+}: {
+  links: Link[];
+  onOpen: () => void;
+}) {
+  const pending = links.filter(link => link.status === 'pending');
+  if (pending.length === 0) return null;
+  return (
+    <HStack
+      bg="orange.subtle"
+      borderRadius="xl"
+      px={4}
+      py={3}
+      mb={5}
+      gap={3}
+      justify="space-between"
+      flexWrap="wrap"
+    >
+      <Text fontSize="sm">
+        Odottaa vanhemman hyväksyntää:{' '}
+        {pending.map(link => link.parent).join(', ')}
+      </Text>
+      <Button size="xs" variant="ghost" borderRadius="full" onClick={onOpen}>
+        Vanhemmat
+      </Button>
+    </HStack>
+  );
+}
 
 function SectionSwitch({
   section,
@@ -349,11 +414,12 @@ function ProfileSwitch({
   onOwner,
 }: {
   email: string;
-  owners: string[];
+  owners: { email: string; name: string }[];
   owner: string;
   onOwner: (owner: string) => void;
 }) {
-  const options = [email, ...owners];
+  const options = [email, ...owners.map(item => item.email)];
+  const names = new Map(owners.map(item => [item.email, item.name]));
   return (
     <HStack
       role="group"
@@ -384,7 +450,7 @@ function ProfileSwitch({
           >
             {item === email
               ? 'Omat listat'
-              : `${nameForms(item).genitive} listat`}
+              : `${nameForms(names.get(item) ?? item).genitive} listat`}
           </Button>
         );
       })}
@@ -658,16 +724,94 @@ function PracticeScreens({
   );
 }
 
-export function StudyApp() {
-  const { user, signOut } = useAuth();
+/**
+ * Decks, progress and level of the learner on screen. Switching learner
+ * clears the old data at once so it never shows under the wrong name.
+ */
+function useLearnerData(owner: string) {
+  const [data, setData] = useState<{
+    owner: string;
+    decks: Deck[] | null;
+    progress: ProgressMap;
+    error: string | null;
+  }>({ owner, decks: null, progress: {}, error: null });
+  const [level, setLevel] = useState(DEFAULT_LEVEL);
+  const current =
+    data.owner === owner
+      ? data
+      : { owner, decks: null, progress: {}, error: null };
+
+  useEffect(() => {
+    const update = (patch: Partial<typeof data>) =>
+      setData(previous => ({
+        ...(previous.owner === owner
+          ? previous
+          : { owner, decks: null, progress: {}, error: null }),
+        ...patch,
+      }));
+    const stopDecks = subscribeDecks(
+      owner,
+      decks => update({ decks }),
+      err => update({ error: err.message || 'Listojen lataus epäonnistui.' })
+    );
+    const stopProgress = subscribeProgress(
+      owner,
+      progress => update({ progress }),
+      err => update({ error: err.message || 'Tilastojen lataus epäonnistui.' })
+    );
+    // A missing level is not worth an error banner; the default works.
+    const stopLevel = subscribeSentenceLevel(owner, setLevel, err =>
+      console.warn('Sentence level unavailable', err)
+    );
+    return () => {
+      stopDecks();
+      stopProgress();
+      stopLevel();
+    };
+  }, [owner]);
+
+  return { ...current, level, setLevel };
+}
+
+/** Word lists: a spinner while loading, then the deck screens. */
+function DeckArea({
+  decks,
+  switcher,
+  screen,
+}: {
+  decks: Deck[] | null;
+  switcher: ReactNode;
+  screen: Omit<ScreenProps, 'decks'>;
+}) {
+  if (decks === null) {
+    return (
+      <HStack justify="center" py={16}>
+        <Spinner color="orange.solid" />
+      </HStack>
+    );
+  }
+  return (
+    <>
+      {screen.view.kind === 'list' ? switcher : null}
+      <StudyScreens decks={decks} {...screen} />
+    </>
+  );
+}
+
+export function StudyApp({ account }: { account: Account }) {
+  const { signOut } = useAuth();
   const { isInstallable, installPWA } = usePWA();
-  const email = user?.email ?? '';
-  const children = childrenOf(email);
-  const [owner, setOwner] = useState(email);
-  const managed = owner === email ? null : nameForms(owner);
-  const [decks, setDecks] = useState<Deck[] | null>(null);
-  const [progress, setProgress] = useState<ProgressMap>({});
-  const [error, setError] = useState<string | null>(null);
+  const email = account.email;
+  // Parents see their links as parent; children see theirs as child.
+  const [links, setLinks] = useState<Link[]>([]);
+  const [familyOpen, setFamilyOpen] = useState(false);
+  const children = approvedChildren(account, links);
+  const [chosenOwner, setOwner] = useState(email);
+  // Falls back to the own lists if a parent link is removed meanwhile.
+  const child = children.find(item => item.email === chosenOwner);
+  const owner = child ? child.email : email;
+  const managed = child ? nameForms(child.name) : null;
+  const { decks, progress, level, setLevel, error } = useLearnerData(owner);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
   const [view, setView] = useState<View>({ kind: 'list' });
@@ -676,7 +820,6 @@ export function StudyApp() {
   const [homeTick, setHomeTick] = useState(0);
   const [direction, setDirection] = useState<DirectionMode>('mixed');
   const [mode, setMode] = useState<SetupMode>('think');
-  const [level, setLevel] = useState(DEFAULT_LEVEL);
   const [apply, setApply] = useState<ApplySettings>({
     language: 'mixed',
     count: 10,
@@ -695,49 +838,37 @@ export function StudyApp() {
     );
   };
 
+  useEffect(
+    () =>
+      subscribeLinks(email, account.role, setLinks, err =>
+        console.warn('Family links unavailable', err)
+      ),
+    [email, account.role]
+  );
+
   const switchOwner = (next: string) => {
     if (next === owner) return;
     setOwner(next);
-    setDecks(null);
-    setProgress({});
-    setError(null);
     setSelectedIds([]);
     setSubjectFilter(null);
     navigate({ kind: 'list' });
   };
 
-  useEffect(() => {
-    if (!owner) return;
-    return subscribeDecks(owner, setDecks, err =>
-      setError(err.message || 'Listojen lataus epäonnistui.')
-    );
-  }, [owner]);
-
-  useEffect(() => {
-    if (!owner) return;
-    // A missing level is not worth an error banner; the default works.
-    return subscribeSentenceLevel(owner, setLevel, err =>
-      console.warn('Sentence level unavailable', err)
-    );
-  }, [owner]);
-
-  useEffect(() => {
-    if (!owner) return;
-    return subscribeProgress(owner, setProgress, err =>
-      setError(err.message || 'Tilastojen lataus epäonnistui.')
-    );
-  }, [owner]);
-
   return (
     <Box minH="100dvh" bg="bg.canvas">
       <StudyHeader
-        email={email}
+        account={account}
         isInstallable={isInstallable}
         onHome={() => {
           navigate({ kind: 'list' });
+          setFamilyOpen(false);
           setHomeTick(tick => tick + 1);
         }}
         onInstall={() => void installPWA()}
+        onFamily={() => {
+          setFamilyOpen(true);
+          window.scrollTo({ top: 0 });
+        }}
         onSignOut={() => void signOut()}
       />
       <Container
@@ -748,71 +879,82 @@ export function StudyApp() {
         pt={{ base: 5, md: 8 }}
         pb="max(2rem, env(safe-area-inset-bottom))"
       >
-        {children.length > 0 ? (
-          <ProfileSwitch
-            email={email}
-            owners={children}
-            owner={owner}
-            onOwner={switchOwner}
+        {familyOpen ? (
+          <FamilyPage
+            account={account}
+            links={links}
+            onBack={() => setFamilyOpen(false)}
           />
-        ) : null}
-        {error ? (
-          <Alert status="error" title={error} borderRadius="xl" mb={4} />
-        ) : null}
-        {section === 'materials' ? (
-          <MaterialScreens
-            key={`${owner}-${homeTick}`}
-            email={email}
-            owner={owner}
-            managed={managed}
-            progress={progress}
-            level={level}
-            onLevel={changeLevel}
-            switcher={
-              <SectionSwitch section={section} onSection={setSection} />
-            }
-          />
-        ) : decks === null ? (
-          <HStack justify="center" py={16}>
-            <Spinner color="orange.solid" />
-          </HStack>
         ) : (
           <>
-            {view.kind === 'list' ? (
-              <SectionSwitch section={section} onSection={setSection} />
-            ) : null}
-            <StudyScreens
-              decks={decks}
-              progress={progress}
-              selectedIds={selectedIds}
-              view={view}
-              direction={direction}
-              mode={mode}
-              length={length}
-              apply={apply}
-              level={level}
-              email={email}
-              owner={owner}
-              managed={managed}
-              subjectFilter={subjectFilter}
-              onSubjectFilter={setSubjectFilter}
-              onSelectedIds={setSelectedIds}
-              onView={navigate}
-              onDirection={setDirection}
-              onMode={setMode}
-              onLength={setLength}
-              onApply={setApply}
-              onLevel={changeLevel}
-              onGrade={(prompt, correct) =>
-                recordAnswer({
-                  email,
-                  cardId: prompt.cardId,
-                  deckId: prompt.deckId,
-                  direction: prompt.direction,
-                  correct,
-                })
-              }
+            <FamilyBanner
+              account={account}
+              links={links}
+              onOpen={() => setFamilyOpen(true)}
             />
+            {children.length > 0 ? (
+              <ProfileSwitch
+                email={email}
+                owners={children}
+                owner={owner}
+                onOwner={switchOwner}
+              />
+            ) : null}
+            {error ? (
+              <Alert status="error" title={error} borderRadius="xl" mb={4} />
+            ) : null}
+            {section === 'materials' ? (
+              <MaterialScreens
+                key={`${owner}-${homeTick}`}
+                isParentAccount={account.role === 'parent'}
+                email={email}
+                owner={owner}
+                managed={managed}
+                progress={progress}
+                level={level}
+                onLevel={changeLevel}
+                switcher={
+                  <SectionSwitch section={section} onSection={setSection} />
+                }
+              />
+            ) : (
+              <DeckArea
+                decks={decks}
+                switcher={
+                  <SectionSwitch section={section} onSection={setSection} />
+                }
+                screen={{
+                  progress,
+                  selectedIds,
+                  view,
+                  direction,
+                  mode,
+                  length,
+                  apply,
+                  level,
+                  email,
+                  owner,
+                  managed,
+                  subjectFilter,
+                  onSubjectFilter: setSubjectFilter,
+                  onSelectedIds: setSelectedIds,
+                  onView: navigate,
+                  onDirection: setDirection,
+                  onMode: setMode,
+                  onLength: setLength,
+                  onApply: setApply,
+                  onLevel: changeLevel,
+                  onGrade: (prompt, correct) =>
+                    recordAnswer({
+                      email,
+                      cardId: prompt.cardId,
+                      deckId: prompt.deckId,
+                      direction: prompt.direction,
+                      correct,
+                    }),
+                }}
+              />
+            )}
           </>
         )}
       </Container>

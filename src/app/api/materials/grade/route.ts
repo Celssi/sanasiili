@@ -1,9 +1,9 @@
 import { parseShortGradeRequest } from '@/lib/materials';
-import { allowedUserEmail } from '@/lib/server/auth';
+import { registeredUser } from '@/lib/server/auth';
 import { gradeShortAnswer } from '@/lib/server/materialsClaude';
 
 export async function POST(request: Request) {
-  if (!(await allowedUserEmail(request))) {
+  if (!(await registeredUser(request))) {
     return Response.json({ error: 'Kirjaudu sisään.' }, { status: 401 });
   }
   const body = parseShortGradeRequest(await request.json().catch(() => null));

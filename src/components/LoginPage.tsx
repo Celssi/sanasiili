@@ -83,7 +83,7 @@ export default function LoginPage() {
             <Heading as="h1" size="2xl" mb={2}>
               Sanasiili
             </Heading>
-            <Text color="fg.muted">Omat sanalistat ja kertaus</Text>
+            <Text color="fg.muted">Sanalistat, oppikirjat ja kertaus</Text>
           </Box>
           {error && <Alert status="error" title={error} borderRadius="xl" />}
           <Button
@@ -99,7 +99,7 @@ export default function LoginPage() {
             Kirjaudu Google-tilillä
           </Button>
           <Text fontSize="sm" color="fg.muted" textAlign="center">
-            Kirjautuminen on rajattu valtuutetuille käyttäjille.
+            Ensimmäisellä kerralla valitset, oletko vanhempi vai lapsi.
           </Text>
         </VStack>
       </Container>

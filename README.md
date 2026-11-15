@@ -1,12 +1,14 @@
 # Sanasiili
 
-Omat sanalistat ja henkilökohtainen kertaus. Kolme kyselytapaa: kirjoita, ajattele tai monivalinta.
+Omat sanalistat, oppikirja-aineistot ja henkilökohtainen kertaus. Claude tekee lauseharjoitukset ja aineistojen kysymykset.
 
 ## Käyttäjät ja oikeudet
 
 - Jokaisella käyttäjällä on omat listansa (`sanasiiliDecks`, kenttä `owner`) ja omat tuloksensa (`sanasiiliProgress/{email}/cards`).
-- Vanhemmat voivat lisätä, muokata ja poistaa Leevin listoja sekä katsoa hänen tuloksiaan. He eivät vastaa kyselyihin Leevin puolesta.
-- Huoltajasuhde on kahdessa paikassa, jotka pitää pitää samoina: `src/lib/family.ts` ja `firestore.rules` (`isGuardianOf`).
+- Kuka tahansa voi kirjautua Google-tilillä. Ensimmäisellä kerralla valitaan rooli: vanhempi tai lapsi (`sanasiiliAccounts/{email}`).
+- Lapsi antaa enintään kaksi vanhemman sähköpostia. Linkki (`sanasiiliLinks/{lapsi}__{vanhempi}`) on voimassa vasta, kun vanhempi on hyväksynyt sen omalla tilillään.
+- Hyväksytty vanhempi voi lisätä, muokata ja poistaa lapsen listoja ja aineistoja sekä katsoa tuloksia. Vanhempi ei vastaa kyselyihin lapsen puolesta.
+- Vain vanhemmat voivat lisätä aineistoja. Oikeudet tarkistetaan `firestore.rules`-tiedostossa ja Claude-reiteillä.
 
 ## Kehitys
 
@@ -16,7 +18,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Firebase-avaimet tulevat projektista `sanasiili-celssi`. Sallitut tunnukset ovat `.env`-tiedoston `NEXT_PUBLIC_ALLOWED_EMAILS`.
+Firebase-avaimet tulevat projektista `sanasiili-celssi`. Claude-avain on `.env`-tiedoston `ANTHROPIC_API_KEY`.
 
 ## Julkaisu
 

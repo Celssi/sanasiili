@@ -9,7 +9,7 @@ import {
   saveMaterial,
   subscribeMaterials,
 } from '@/lib/firestore';
-import { canAddMaterials, type NameForms } from '@/lib/family';
+import type { NameForms } from '@/lib/family';
 import { subjectsOf } from '@/lib/subjects';
 import { toaster } from '@/components/ui/toaster-instance';
 import { Alert } from '@/components/ui/alert';
@@ -210,6 +210,7 @@ function MaterialDetail({
 }
 
 export function MaterialScreens({
+  isParentAccount,
   email,
   owner,
   managed,
@@ -226,12 +227,14 @@ export function MaterialScreens({
   onLevel: (level: number) => void;
   /** Section switch shown on the list view. */
   switcher: ReactNode;
+  isParentAccount: boolean;
 }) {
   const [materials, setMaterials] = useState<Material[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<MaterialView>({ kind: 'list' });
   const [count, setCount] = useState(10);
-  const canAdd = canAddMaterials(email, owner);
+  // Parents add materials for themselves and for children they manage.
+  const canAdd = isParentAccount;
   const canPractice = managed === null;
 
   useEffect(

@@ -1,17 +1,16 @@
-import { isParent } from '@/lib/family';
 import { parseAnalyzeRequest } from '@/lib/materials';
-import { allowedUserEmail } from '@/lib/server/auth';
+import { registeredUser } from '@/lib/server/auth';
 import { analyzePages } from '@/lib/server/materialsClaude';
 
 // Reading several pages with Opus can take a while.
 export const maxDuration = 300;
 
 export async function POST(request: Request) {
-  const email = await allowedUserEmail(request);
-  if (!email) {
+  const user = await registeredUser(request);
+  if (!user) {
     return Response.json({ error: 'Kirjaudu sisään.' }, { status: 401 });
   }
-  if (!isParent(email)) {
+  if (user.role !== 'parent') {
     return Response.json(
       { error: 'Vain vanhemmat voivat lisätä aineistoja.' },
       { status: 403 }

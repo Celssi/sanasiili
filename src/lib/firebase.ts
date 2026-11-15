@@ -40,15 +40,3 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 export const db = getFirestore(app);
-
-const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS;
-export const ALLOWED_EMAILS: string[] = allowedEmailsEnv
-  ? allowedEmailsEnv.split(',').flatMap(email => {
-      const trimmed = email.trim();
-      return trimmed ? [trimmed] : [];
-    })
-  : [
-      'lauri.mukkala.fi@gmail.com',
-      'henna.ahlqvist@gmail.com',
-      'leevi.mukkala@gmail.com',
-    ];

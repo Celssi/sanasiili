@@ -42,6 +42,274 @@ type View =
       mode: StudyMode;
     };
 
+function toggleSelected(current: string[], id: string): string[] {
+  return current.includes(id)
+    ? current.filter(item => item !== id)
+    : [...current, id];
+}
+
+function toggleAll(current: string[], decks: Deck[]): string[] {
+  return current.length === decks.length ? [] : decks.map(deck => deck.id);
+}
+
+async function persistDeck(input: {
+  deck: Deck | null;
+  name: string;
+  text: string;
+  email: string;
+}): Promise<boolean> {
+  const { cards, issues } = reconcileCards(
+    input.deck?.cards ?? [],
+    input.text,
+    () => crypto.randomUUID()
+  );
+  if (issues.length > 0 || cards.length === 0) return false;
+  try {
+    await saveDeck({
+      id: input.deck?.id,
+      name: input.name,
+      cards,
+      email: input.email,
+    });
+    toaster.success({ title: 'Tallennettu' });
+    return true;
+  } catch (err) {
+    toaster.error({
+      title: 'Tallennus epäonnistui',
+      description: err instanceof Error ? err.message : undefined,
+    });
+    return false;
+  }
+}
+
+async function removeDeck(deck: Deck): Promise<boolean> {
+  if (!window.confirm(`Poistetaanko kokonaisuus ${deck.name}?`)) return false;
+  try {
+    await deleteDeck(deck.id);
+    toaster.success({ title: 'Poistettu' });
+    return true;
+  } catch (err) {
+    toaster.error({
+      title: 'Poisto epäonnistui',
+      description: err instanceof Error ? err.message : undefined,
+    });
+    return false;
+  }
+}
+
+function StudyHeader({
+  isInstallable,
+  onInstall,
+  onSignOut,
+}: {
+  isInstallable: boolean;
+  onInstall: () => void;
+  onSignOut: () => void;
+}) {
+  return (
+    <Box
+      as="header"
+      position="sticky"
+      top={0}
+      zIndex={20}
+      mx={-4}
+      px={4}
+      pt="max(0.75rem, env(safe-area-inset-top))"
+      pb={3}
+      mb={5}
+      bg="bg.canvas"
+      borderBottomWidth="1px"
+      borderColor="blackAlpha.100"
+    >
+      <HStack justify="space-between" gap={2}>
+        <HStack gap={2.5} minW={0}>
+          <Image
+            src="/icons/icon-192x192.png"
+            alt=""
+            boxSize="36px"
+            borderRadius="xl"
+            flexShrink={0}
+          />
+          <Text fontWeight="semibold" fontSize="lg" letterSpacing="-0.02em">
+            Sanasiili
+          </Text>
+        </HStack>
+        <HStack gap={1} flexShrink={0}>
+          {isInstallable ? (
+            <Button
+              size="sm"
+              variant="outline"
+              borderRadius="full"
+              minH="40px"
+              onClick={onInstall}
+            >
+              Asenna
+            </Button>
+          ) : null}
+          <Button
+            size="sm"
+            variant="ghost"
+            borderRadius="full"
+            minH="40px"
+            onClick={onSignOut}
+          >
+            <Text as="span" display={{ base: 'none', sm: 'inline' }}>
+              Kirjaudu ulos
+            </Text>
+            <Text as="span" display={{ base: 'inline', sm: 'none' }}>
+              Ulos
+            </Text>
+          </Button>
+        </HStack>
+      </HStack>
+    </Box>
+  );
+}
+
+function StudyScreens({
+  decks,
+  progress,
+  selectedIds,
+  view,
+  direction,
+  mode,
+  email,
+  onSelectedIds,
+  onView,
+  onDirection,
+  onMode,
+}: {
+  decks: Deck[];
+  progress: ProgressMap;
+  selectedIds: string[];
+  view: View;
+  direction: DirectionMode;
+  mode: StudyMode;
+  email: string;
+  onSelectedIds: (ids: string[]) => void;
+  onView: (view: View) => void;
+  onDirection: (direction: DirectionMode) => void;
+  onMode: (mode: StudyMode) => void;
+}) {
+  if (view.kind === 'list') {
+    return (
+      <DeckList
+        decks={decks}
+        progress={progress}
+        selectedIds={selectedIds}
+        onToggle={id => onSelectedIds(toggleSelected(selectedIds, id))}
+        onToggleAll={() => onSelectedIds(toggleAll(selectedIds, decks))}
+        onCreate={() => onView({ kind: 'edit', deckId: null })}
+        onEdit={deckId => onView({ kind: 'edit', deckId })}
+        onStats={deckId => onView({ kind: 'stats', deckId })}
+        onQuiz={deckId => onView({ kind: 'setup', deckIds: [deckId] })}
+        onQuizSelected={() => onView({ kind: 'setup', deckIds: selectedIds })}
+      />
+    );
+  }
+
+  if (view.kind === 'edit') {
+    const deck = decks.find(item => item.id === view.deckId) ?? null;
+    return (
+      <DeckEditor
+        key={view.deckId ?? 'new'}
+        deck={deck}
+        onCancel={() => onView({ kind: 'list' })}
+        onSave={async (name, text) => {
+          const saved = await persistDeck({ deck, name, text, email });
+          if (saved) onView({ kind: 'list' });
+        }}
+        onDelete={
+          deck
+            ? async () => {
+                const removed = await removeDeck(deck);
+                if (!removed) return;
+                onSelectedIds(selectedIds.filter(id => id !== deck.id));
+                onView({ kind: 'list' });
+              }
+            : undefined
+        }
+      />
+    );
+  }
+
+  if (view.kind === 'stats') {
+    const deck = decks.find(item => item.id === view.deckId);
+    if (!deck) {
+      return (
+        <Button borderRadius="full" onClick={() => onView({ kind: 'list' })}>
+          Takaisin
+        </Button>
+      );
+    }
+    return (
+      <DeckStats
+        deck={deck}
+        progress={progress}
+        onBack={() => onView({ kind: 'list' })}
+      />
+    );
+  }
+
+  if (view.kind === 'setup') {
+    return (
+      <QuizSetup
+        decks={decks}
+        selectedIds={view.deckIds}
+        direction={direction}
+        mode={mode}
+        onDirection={onDirection}
+        onMode={onMode}
+        onCancel={() => onView({ kind: 'list' })}
+        onStart={() =>
+          onView({
+            kind: 'quiz',
+            deckIds: view.deckIds,
+            direction,
+            mode,
+          })
+        }
+      />
+    );
+  }
+
+  if (view.kind === 'quiz') {
+    return (
+      <QuizSession
+        decks={decks}
+        selectedIds={view.deckIds}
+        direction={view.direction}
+        mode={view.mode}
+        progress={progress}
+        onExit={summary => {
+          if (summary.correct + summary.incorrect > 0) {
+            toaster.success({
+              title: 'Kysely päättyi',
+              description: `Oikein ${summary.correct}, väärin ${summary.incorrect}.`,
+            });
+          }
+          onView({ kind: 'list' });
+        }}
+        onGrade={(prompt: Prompt, correct) =>
+          recordAnswer({
+            email,
+            cardId: prompt.cardId,
+            deckId: prompt.deckId,
+            direction: prompt.direction,
+            correct,
+          })
+        }
+      />
+    );
+  }
+
+  return (
+    <Button borderRadius="full" onClick={() => onView({ kind: 'list' })}>
+      Takaisin
+    </Button>
+  );
+}
+
 export function StudyApp() {
   const { user, signOut } = useAuth();
   const { isInstallable, installPWA } = usePWA();
@@ -67,195 +335,39 @@ export function StudyApp() {
     );
   }, [email]);
 
-  const editing =
-    view.kind === 'edit'
-      ? (decks?.find(deck => deck.id === view.deckId) ?? null)
-      : null;
-  const statsDeck =
-    view.kind === 'stats'
-      ? decks?.find(deck => deck.id === view.deckId)
-      : undefined;
-
   return (
     <Box as="main" id="sisalto" minH="100dvh" bg="bg.canvas">
-      <Container maxW="3xl" py={6} px={4}>
-        <HStack justify="space-between" mb={6} gap={3}>
-          <HStack gap={3}>
-            <Image
-              src="/icons/icon-192x192.png"
-              alt=""
-              boxSize="40px"
-              borderRadius="lg"
-            />
-            <Text fontWeight="semibold" fontSize="lg">
-              Sanasiili
-            </Text>
-          </HStack>
-          <HStack gap={2}>
-            {isInstallable && (
-              <Button
-                size="sm"
-                variant="outline"
-                borderRadius="full"
-                onClick={() => void installPWA()}
-              >
-                Asenna
-              </Button>
-            )}
-            <Button
-              size="sm"
-              variant="ghost"
-              borderRadius="full"
-              onClick={() => void signOut()}
-            >
-              Kirjaudu ulos
-            </Button>
-          </HStack>
-        </HStack>
-
-        {error && (
+      <Container
+        maxW="3xl"
+        px={4}
+        pb="max(1.5rem, env(safe-area-inset-bottom))"
+      >
+        <StudyHeader
+          isInstallable={isInstallable}
+          onInstall={() => void installPWA()}
+          onSignOut={() => void signOut()}
+        />
+        {error ? (
           <Alert status="error" title={error} borderRadius="xl" mb={4} />
-        )}
-
+        ) : null}
         {decks === null ? (
           <HStack justify="center" py={16}>
             <Spinner color="orange.solid" />
           </HStack>
-        ) : view.kind === 'list' ? (
-          <DeckList
+        ) : (
+          <StudyScreens
             decks={decks}
             progress={progress}
             selectedIds={selectedIds}
-            onToggle={id =>
-              setSelectedIds(current =>
-                current.includes(id)
-                  ? current.filter(item => item !== id)
-                  : [...current, id]
-              )
-            }
-            onToggleAll={() =>
-              setSelectedIds(current =>
-                current.length === decks.length
-                  ? []
-                  : decks.map(deck => deck.id)
-              )
-            }
-            onCreate={() => setView({ kind: 'edit', deckId: null })}
-            onEdit={deckId => setView({ kind: 'edit', deckId })}
-            onStats={deckId => setView({ kind: 'stats', deckId })}
-            onQuiz={deckId => setView({ kind: 'setup', deckIds: [deckId] })}
-            onQuizSelected={() =>
-              setView({ kind: 'setup', deckIds: selectedIds })
-            }
-          />
-        ) : view.kind === 'edit' ? (
-          <DeckEditor
-            key={view.deckId ?? 'new'}
-            deck={editing}
-            onCancel={() => setView({ kind: 'list' })}
-            onSave={async (name, text) => {
-              const { cards, issues } = reconcileCards(
-                editing?.cards ?? [],
-                text,
-                () => crypto.randomUUID()
-              );
-              if (issues.length > 0 || cards.length === 0) return;
-              try {
-                await saveDeck({
-                  id: editing?.id,
-                  name,
-                  cards,
-                  email,
-                });
-                toaster.success({ title: 'Tallennettu' });
-                setView({ kind: 'list' });
-              } catch (err) {
-                toaster.error({
-                  title: 'Tallennus epäonnistui',
-                  description: err instanceof Error ? err.message : undefined,
-                });
-              }
-            }}
-            onDelete={
-              editing
-                ? async () => {
-                    if (
-                      !window.confirm(
-                        `Poistetaanko kokonaisuus ${editing.name}?`
-                      )
-                    ) {
-                      return;
-                    }
-                    try {
-                      await deleteDeck(editing.id);
-                      setSelectedIds(current =>
-                        current.filter(id => id !== editing.id)
-                      );
-                      toaster.success({ title: 'Poistettu' });
-                      setView({ kind: 'list' });
-                    } catch (err) {
-                      toaster.error({
-                        title: 'Poisto epäonnistui',
-                        description:
-                          err instanceof Error ? err.message : undefined,
-                      });
-                    }
-                  }
-                : undefined
-            }
-          />
-        ) : view.kind === 'stats' && statsDeck ? (
-          <DeckStats
-            deck={statsDeck}
-            progress={progress}
-            onBack={() => setView({ kind: 'list' })}
-          />
-        ) : view.kind === 'setup' ? (
-          <QuizSetup
-            decks={decks}
-            selectedIds={view.deckIds}
+            view={view}
             direction={direction}
             mode={mode}
+            email={email}
+            onSelectedIds={setSelectedIds}
+            onView={setView}
             onDirection={setDirection}
             onMode={setMode}
-            onCancel={() => setView({ kind: 'list' })}
-            onStart={() =>
-              setView({
-                kind: 'quiz',
-                deckIds: view.deckIds,
-                direction,
-                mode,
-              })
-            }
           />
-        ) : view.kind === 'quiz' ? (
-          <QuizSession
-            decks={decks}
-            selectedIds={view.deckIds}
-            direction={view.direction}
-            mode={view.mode}
-            progress={progress}
-            onExit={summary => {
-              if (summary.correct + summary.incorrect > 0) {
-                toaster.success({
-                  title: 'Kysely päättyi',
-                  description: `Oikein ${summary.correct}, väärin ${summary.incorrect}.`,
-                });
-              }
-              setView({ kind: 'list' });
-            }}
-            onGrade={async (prompt: Prompt, correct) => {
-              await recordAnswer({
-                email,
-                cardId: prompt.cardId,
-                deckId: prompt.deckId,
-                direction: prompt.direction,
-                correct,
-              });
-            }}
-          />
-        ) : (
-          <Button onClick={() => setView({ kind: 'list' })}>Takaisin</Button>
         )}
       </Container>
     </Box>

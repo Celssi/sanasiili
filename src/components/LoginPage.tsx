@@ -31,9 +31,7 @@ export default function LoginPage() {
       });
     } catch (err: unknown) {
       const code =
-        err && typeof err === 'object' && 'code' in err
-          ? String(err.code)
-          : '';
+        err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
       const errorMessage =
         code === 'auth/popup-blocked' || code === 'auth/popup-closed-by-user'
           ? 'Kirjautumisikkuna estettiin tai suljettiin. Salli ponnahdusikkuna ja yritä uudelleen.'
@@ -55,11 +53,14 @@ export default function LoginPage() {
       as="main"
       id="sisalto"
       minH="100dvh"
-      bg="bg.canvas"
       display="flex"
       alignItems="center"
       justifyContent="center"
       px={4}
+      py="max(1.5rem, env(safe-area-inset-top))"
+      pb="max(1.5rem, env(safe-area-inset-bottom))"
+      bg="bg.canvas"
+      backgroundImage="radial-gradient(ellipse at top, #fff4e5 0%, #faf6ee 58%)"
     >
       <Container maxW="sm">
         <VStack
@@ -68,7 +69,7 @@ export default function LoginPage() {
           borderRadius="3xl"
           px={{ base: 6, md: 8 }}
           py={{ base: 10, md: 12 }}
-          shadow="sm"
+          shadow="md"
           borderWidth="1px"
           borderColor="blackAlpha.100"
         >

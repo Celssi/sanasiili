@@ -57,30 +57,43 @@ export function QuizSetup({
 
   return (
     <VStack align="stretch" gap={5}>
-      <Heading as="h1" size="xl">
-        Kysely
-      </Heading>
-      <Text color="gray.600">
-        {selected.length === 0
-          ? 'Valitse vähintään yksi kokonaisuus.'
-          : `${selected.map(deck => deck.name).join(', ')} · ${cards.length} korttia`}
-      </Text>
+      <Box>
+        <Heading as="h1" size="2xl" letterSpacing="-0.03em">
+          Kysely
+        </Heading>
+        <Text color="gray.600" mt={1}>
+          {selected.length === 0
+            ? 'Valitse vähintään yksi kokonaisuus.'
+            : `${selected.map(deck => deck.name).join(', ')} · ${cards.length} korttia`}
+        </Text>
+      </Box>
       <Box>
         <Text fontWeight="medium" mb={2}>
           Suunta
         </Text>
-        <Box display="flex" gap={2} flexWrap="wrap">
-          {DIRECTIONS.map(item => (
-            <Button
-              key={item.id}
-              borderRadius="full"
-              variant={direction === item.id ? 'solid' : 'outline'}
-              colorPalette={direction === item.id ? 'orange' : 'gray'}
-              onClick={() => onDirection(item.id)}
-            >
-              {item.label}
-            </Button>
-          ))}
+        <Box
+          display="grid"
+          gridTemplateColumns={{ base: '1fr', sm: 'repeat(3, 1fr)' }}
+          gap={2}
+        >
+          {DIRECTIONS.map(item => {
+            const active = direction === item.id;
+            return (
+              <Button
+                key={item.id}
+                borderRadius="xl"
+                minH="48px"
+                variant="outline"
+                bg={active ? 'orange.50' : 'bg.panel'}
+                borderColor={active ? 'orange.700' : 'blackAlpha.200'}
+                color="gray.900"
+                onClick={() => onDirection(item.id)}
+                aria-pressed={active}
+              >
+                {item.label}
+              </Button>
+            );
+          })}
         </Box>
       </Box>
       <Box>
@@ -88,26 +101,34 @@ export function QuizSetup({
           Tapa
         </Text>
         <VStack align="stretch" gap={2}>
-          {MODES.map(item => (
-            <Button
-              key={item.id}
-              justifyContent="flex-start"
-              borderRadius="xl"
-              variant={mode === item.id ? 'solid' : 'outline'}
-              colorPalette={mode === item.id ? 'orange' : 'gray'}
-              onClick={() => onMode(item.id)}
-              h="auto"
-              py={3}
-              whiteSpace="normal"
-            >
-              <Box textAlign="left">
-                <Text fontWeight="semibold">{item.label}</Text>
-                <Text fontSize="sm" opacity={0.85}>
-                  {item.hint}
-                </Text>
-              </Box>
-            </Button>
-          ))}
+          {MODES.map(item => {
+            const active = mode === item.id;
+            return (
+              <Button
+                key={item.id}
+                justifyContent="flex-start"
+                borderRadius="xl"
+                variant="outline"
+                bg={active ? 'orange.50' : 'bg.panel'}
+                borderColor={active ? 'orange.700' : 'blackAlpha.200'}
+                color="gray.900"
+                onClick={() => onMode(item.id)}
+                h="auto"
+                minH="64px"
+                py={3}
+                px={4}
+                whiteSpace="normal"
+                aria-pressed={active}
+              >
+                <Box textAlign="left">
+                  <Text fontWeight="semibold">{item.label}</Text>
+                  <Text fontSize="sm" color="gray.600" fontWeight="normal">
+                    {item.hint}
+                  </Text>
+                </Box>
+              </Button>
+            );
+          })}
         </VStack>
       </Box>
       {mode === 'choice' && !choiceOk && cards.length > 0 && (
@@ -116,16 +137,22 @@ export function QuizSetup({
           erilaista väärää vastausta.
         </Text>
       )}
-      <Box display="flex" gap={2}>
+      <Box display="flex" flexDirection={{ base: 'column', sm: 'row' }} gap={2}>
         <Button
           colorPalette="orange"
           borderRadius="full"
+          minH="48px"
           disabled={!canStart}
           onClick={onStart}
         >
           Aloita
         </Button>
-        <Button variant="ghost" borderRadius="full" onClick={onCancel}>
+        <Button
+          variant="ghost"
+          borderRadius="full"
+          minH="48px"
+          onClick={onCancel}
+        >
           Peruuta
         </Button>
       </Box>

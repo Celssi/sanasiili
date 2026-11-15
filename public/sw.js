@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sanasiili-v2026-11-15T12-37-46-404Z';
+const CACHE_NAME = 'sanasiili-v2026-11-15T12-48-01-296Z';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_URL,

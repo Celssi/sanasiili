@@ -94,7 +94,11 @@ def main() -> None:
         icon = rounded.resize((size, size), Image.Resampling.LANCZOS)
         save_png(icon, ICONS / f"icon-{size}x{size}.png")
 
-    save_png(rounded.resize((180, 180), Image.Resampling.LANCZOS), ICONS / "apple-touch-icon.png")
+    # iOS applies its own mask; apple-touch must be opaque (no transparent corners).
+    apple = Image.new("RGBA", (180, 180), CREAM)
+    apple.alpha_composite(rounded.resize((180, 180), Image.Resampling.LANCZOS))
+    save_png(apple, ICONS / "apple-touch-icon.png")
+    save_png(apple, PUBLIC / "apple-touch-icon.png")
     save_png(rounded.resize((32, 32), Image.Resampling.LANCZOS), ICONS / "favicon-32x32.png")
     save_png(rounded.resize((16, 16), Image.Resampling.LANCZOS), ICONS / "favicon-16x16.png")
 

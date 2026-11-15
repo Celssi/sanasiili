@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sanasiili-v2026-11-15T12-32-42-935Z';
+const CACHE_NAME = 'sanasiili-v2026-11-15T12-37-46-404Z';
 const OFFLINE_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_URL,
@@ -7,6 +7,7 @@ const PRECACHE_URLS = [
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
   '/icons/apple-touch-icon.png',
+  '/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', event => {
@@ -15,6 +16,8 @@ self.addEventListener('install', event => {
       .open(CACHE_NAME)
       .then(cache => cache.addAll(PRECACHE_URLS))
       .then(() => {
+        // First install activates immediately. Updates wait for the page
+        // (prompt or SKIP_WAITING) so a dismissed update is not applied mid-session.
         if (!self.registration.active) {
           return self.skipWaiting();
         }
@@ -43,6 +46,7 @@ function isHashedAsset(url) {
     url.pathname.startsWith('/icons/') ||
     url.pathname.startsWith('/splash/') ||
     url.pathname === '/favicon.ico' ||
+    url.pathname === '/apple-touch-icon.png' ||
     url.pathname === '/manifest.json'
   );
 }
@@ -64,6 +68,7 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Never intercept API or auth routes; they must always hit the network.
   if (url.pathname.startsWith('/api/')) return;
 
   if (isHashedAsset(url)) {
@@ -73,10 +78,11 @@ self.addEventListener('fetch', event => {
 
   if (request.mode === 'navigate' || request.destination === 'document') {
     event.respondWith(
-      fetch(request).catch(() =>
-        caches.match(OFFLINE_URL).then(cached => cached || caches.match('/'))
-      )
+      fetch(request)
+        .then(response => response)
+        .catch(() => caches.match(OFFLINE_URL).then(cached => cached || caches.match('/')))
     );
+    return;
   }
 });
 
@@ -85,8 +91,9 @@ self.addEventListener('message', event => {
     self.skipWaiting();
   }
   if (event.data && event.data.type === 'GET_VERSION') {
+    const version = CACHE_NAME;
     if (event.ports && event.ports[0]) {
-      event.ports[0].postMessage({ type: 'SW_VERSION', version: CACHE_NAME });
+      event.ports[0].postMessage({ type: 'SW_VERSION', version });
     }
   }
 });

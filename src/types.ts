@@ -7,6 +7,8 @@ export type Card = {
 export type Deck = {
   id: string;
   name: string;
+  /** School subject, e.g. "Englanti". Empty when not set. */
+  subject: string;
   cards: Card[];
 };
 

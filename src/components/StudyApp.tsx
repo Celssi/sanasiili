@@ -16,6 +16,7 @@ import { LuDownload, LuLogOut } from 'react-icons/lu';
 import { useAuth } from '@/context/AuthContext';
 import { usePWA } from '@/hooks/usePWA';
 import { reconcileCards } from '@/lib/deckText';
+import { subjectsOf } from '@/lib/subjects';
 import { childrenOf, nameForms, type NameForms } from '@/lib/family';
 import {
   deleteDeck,
@@ -46,19 +47,10 @@ type View =
       mode: StudyMode;
     };
 
-function toggleSelected(current: string[], id: string): string[] {
-  return current.includes(id)
-    ? current.filter(item => item !== id)
-    : [...current, id];
-}
-
-function toggleAll(current: string[], decks: Deck[]): string[] {
-  return current.length === decks.length ? [] : decks.map(deck => deck.id);
-}
-
 async function persistDeck(input: {
   deck: Deck | null;
   name: string;
+  subject: string;
   text: string;
   owner: string;
   email: string;
@@ -73,6 +65,7 @@ async function persistDeck(input: {
     await saveDeck({
       id: input.deck?.id,
       name: input.name,
+      subject: input.subject,
       cards,
       owner: input.owner,
       email: input.email,
@@ -283,6 +276,8 @@ function StudyScreens({
   email,
   owner,
   managed,
+  subjectFilter,
+  onSubjectFilter,
   onSelectedIds,
   onView,
   onDirection,
@@ -299,6 +294,8 @@ function StudyScreens({
   owner: string;
   /** Name of the child whose lists a parent is managing. */
   managed: NameForms | null;
+  subjectFilter: string | null;
+  onSubjectFilter: (subject: string | null) => void;
   onSelectedIds: (ids: string[]) => void;
   onView: (view: View) => void;
   onDirection: (direction: DirectionMode) => void;
@@ -311,13 +308,13 @@ function StudyScreens({
         decks={decks}
         progress={progress}
         selectedIds={selectedIds}
-        onToggle={id => onSelectedIds(toggleSelected(selectedIds, id))}
-        onToggleAll={() => onSelectedIds(toggleAll(selectedIds, decks))}
-        onClearSelection={() => onSelectedIds([])}
+        subjectFilter={subjectFilter}
+        onSubjectFilter={onSubjectFilter}
+        onSelectedIds={onSelectedIds}
         onCreate={() => onView({ kind: 'edit', deckId: null })}
         onEdit={deckId => onView({ kind: 'edit', deckId })}
         onStats={deckId => onView({ kind: 'stats', deckId })}
-        onQuiz={deckId => onView({ kind: 'setup', deckIds: [deckId] })}
+        onQuiz={deckIds => onView({ kind: 'setup', deckIds })}
         onQuizSelected={() => onView({ kind: 'setup', deckIds: selectedIds })}
         owner={managed}
       />
@@ -331,11 +328,14 @@ function StudyScreens({
         key={view.deckId ?? 'new'}
         deck={deck}
         ownerAllative={managed?.allative}
+        subjects={subjectsOf(decks)}
+        defaultSubject={subjectFilter ?? ''}
         onCancel={() => onView({ kind: 'list' })}
-        onSave={async (name, text) => {
+        onSave={async (name, subject, text) => {
           const saved = await persistDeck({
             deck,
             name,
+            subject,
             text,
             owner,
             email,
@@ -451,6 +451,7 @@ export function StudyApp() {
   const [progress, setProgress] = useState<ProgressMap>({});
   const [error, setError] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
   const [view, setView] = useState<View>({ kind: 'list' });
   const [direction, setDirection] = useState<DirectionMode>('mixed');
   const [mode, setMode] = useState<StudyMode>('think');
@@ -467,6 +468,7 @@ export function StudyApp() {
     setProgress({});
     setError(null);
     setSelectedIds([]);
+    setSubjectFilter(null);
     navigate({ kind: 'list' });
   };
 
@@ -527,6 +529,8 @@ export function StudyApp() {
             email={email}
             owner={owner}
             managed={managed}
+            subjectFilter={subjectFilter}
+            onSubjectFilter={setSubjectFilter}
             onSelectedIds={setSelectedIds}
             onView={navigate}
             onDirection={setDirection}

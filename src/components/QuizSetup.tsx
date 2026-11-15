@@ -48,6 +48,17 @@ const MODES: {
   },
 ];
 
+function selectionSummary(selected: Deck[], cardCount: number): string {
+  if (selected.length === 0) return 'Valitse vähintään yksi kokonaisuus.';
+  if (selected.length <= 2) {
+    return `${selected.map(deck => deck.name).join(', ')} · ${cardCount} korttia`;
+  }
+  const subjects = new Set(selected.map(deck => deck.subject));
+  const [only] = subjects;
+  const prefix = subjects.size === 1 && only ? `${only} · ` : '';
+  return `${prefix}${selected.length} listaa · ${cardCount} korttia`;
+}
+
 function OptionButton({
   active,
   onClick,
@@ -149,11 +160,7 @@ export function QuizSetup({
     <VStack align="stretch" gap={6}>
       <PageHeader
         title="Kysely"
-        subtitle={
-          selected.length === 0
-            ? 'Valitse vähintään yksi kokonaisuus.'
-            : `${selected.map(deck => deck.name).join(', ')} · ${cards.length} korttia`
-        }
+        subtitle={selectionSummary(selected, cards.length)}
         onBack={onCancel}
       />
       <Box>
@@ -170,7 +177,8 @@ export function QuizSetup({
                   color="orange.800"
                   fontSize="lg"
                   flexShrink={0}
-                  display={{ base: 'none', md: 'block' }}
+                  display={{ base: 'none', md: 'flex' }}
+                  alignItems="center"
                 >
                   {item.id === 'mixed' ? (
                     <LuArrowLeftRight />

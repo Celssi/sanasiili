@@ -8,6 +8,7 @@ import {
   chakra,
   HStack,
   Input,
+  SimpleGrid,
   Text,
   Textarea,
   VStack,
@@ -18,6 +19,7 @@ import {
   serializeCards,
   type ParseIssue,
 } from '@/lib/deckText';
+import { normalizeSubject } from '@/lib/subjects';
 import { ActionBar, PageHeader, Panel } from '@/components/ui/layout';
 import type { Deck } from '@/types';
 
@@ -58,24 +60,87 @@ function IssueList({ issues }: { issues: ParseIssue[] }) {
   );
 }
 
+function SubjectField({
+  id,
+  value,
+  subjects,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  subjects: string[];
+  onChange: (value: string) => void;
+}) {
+  const current = normalizeSubject(value);
+  return (
+    <Box>
+      <chakra.label htmlFor={id} fontWeight="medium" mb={2} display="block">
+        Oppiaine{' '}
+        <Text as="span" color="fg.subtle" fontWeight="normal">
+          (valinnainen)
+        </Text>
+      </chakra.label>
+      <Input
+        id={id}
+        value={value}
+        onChange={event => onChange(event.target.value)}
+        placeholder="Esimerkiksi Englanti"
+        bg="bg"
+        borderColor="border.emphasized"
+        borderRadius="xl"
+        size="lg"
+        autoComplete="off"
+      />
+      {subjects.length > 0 ? (
+        <HStack gap={1.5} mt={2} flexWrap="wrap">
+          {subjects.map(item => {
+            const active = item === current;
+            return (
+              <Button
+                key={item}
+                size="xs"
+                borderRadius="full"
+                variant={active ? 'solid' : 'outline'}
+                colorPalette={active ? 'orange' : 'gray'}
+                borderColor="border.emphasized"
+                aria-pressed={active}
+                onClick={() => onChange(active ? '' : item)}
+              >
+                {item}
+              </Button>
+            );
+          })}
+        </HStack>
+      ) : null}
+    </Box>
+  );
+}
+
 export function DeckEditor({
   deck,
   onCancel,
   onSave,
   onDelete,
   ownerAllative,
+  subjects,
+  defaultSubject = '',
 }: {
   deck: Deck | null;
   onCancel: () => void;
-  onSave: (name: string, text: string) => Promise<void>;
+  onSave: (name: string, subject: string, text: string) => Promise<void>;
+  /** Subjects already in use, offered as quick picks. */
+  subjects: string[];
+  defaultSubject?: string;
   onDelete?: () => Promise<void>;
   /** Set when a parent edits someone else's list, e.g. "Leeville". */
   ownerAllative?: string;
 }) {
   const nameId = useId();
+  const subjectId = useId();
   const cardsId = useId();
   const helpId = useId();
   const [name, setName] = useState(deck?.name ?? '');
+  const [subject, setSubject] = useState(deck?.subject ?? defaultSubject);
   const [text, setText] = useState(deck ? serializeCards(deck.cards) : '');
   const [saving, setSaving] = useState(false);
   const parsed = useMemo(
@@ -95,7 +160,7 @@ export function DeckEditor({
     if (blocked) return;
     setSaving(true);
     try {
-      await onSave(name.trim(), text);
+      await onSave(name.trim(), normalizeSubject(subject), text);
     } finally {
       setSaving(false);
     }
@@ -120,27 +185,35 @@ export function DeckEditor({
       />
       <Panel p={{ base: 4, md: 6 }}>
         <VStack align="stretch" gap={5}>
-          <Box>
-            <chakra.label
-              htmlFor={nameId}
-              fontWeight="medium"
-              mb={2}
-              display="block"
-            >
-              Nimi
-            </chakra.label>
-            <Input
-              id={nameId}
-              value={name}
-              onChange={event => setName(event.target.value)}
-              placeholder="Esimerkiksi Englanti, eläimet"
-              bg="bg"
-              borderColor="border.emphasized"
-              borderRadius="xl"
-              size="lg"
-              autoComplete="off"
+          <SimpleGrid columns={{ base: 1, md: 2 }} gap={5}>
+            <Box>
+              <chakra.label
+                htmlFor={nameId}
+                fontWeight="medium"
+                mb={2}
+                display="block"
+              >
+                Nimi
+              </chakra.label>
+              <Input
+                id={nameId}
+                value={name}
+                onChange={event => setName(event.target.value)}
+                placeholder="Esimerkiksi Eläimet"
+                bg="bg"
+                borderColor="border.emphasized"
+                borderRadius="xl"
+                size="lg"
+                autoComplete="off"
+              />
+            </Box>
+            <SubjectField
+              id={subjectId}
+              value={subject}
+              subjects={subjects}
+              onChange={setSubject}
             />
-          </Box>
+          </SimpleGrid>
           <Box>
             <HStack justify="space-between" mb={2} gap={3}>
               <chakra.label htmlFor={cardsId} fontWeight="medium">

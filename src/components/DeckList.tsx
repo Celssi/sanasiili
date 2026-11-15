@@ -5,6 +5,7 @@ import {
   Button,
   Checkbox,
   Flex,
+  Heading,
   HStack,
   IconButton,
   SimpleGrid,
@@ -20,6 +21,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 import { accuracyPercent, deckTotals } from '@/lib/scheduling';
+import { groupBySubject, NO_SUBJECT_LABEL, subjectsOf } from '@/lib/subjects';
 import {
   ActionBar,
   PageHeader,
@@ -236,13 +238,167 @@ function Overview({
   );
 }
 
+function SubjectFilter({
+  subjects,
+  value,
+  onChange,
+}: {
+  subjects: string[];
+  value: string | null;
+  onChange: (value: string | null) => void;
+}) {
+  const options: { id: string | null; label: string }[] = [
+    { id: null, label: 'Kaikki' },
+    ...subjects.map(subject => ({ id: subject, label: subject })),
+  ];
+  return (
+    <HStack
+      role="group"
+      aria-label="Oppiaine"
+      gap={1.5}
+      overflowX="auto"
+      mx={-4}
+      px={4}
+      pb={1}
+      css={{ scrollbarWidth: 'none' }}
+    >
+      {options.map(option => {
+        const active = option.id === value;
+        return (
+          <Button
+            key={option.id ?? 'all'}
+            size="sm"
+            flexShrink={0}
+            borderRadius="full"
+            variant={active ? 'solid' : 'outline'}
+            colorPalette={active ? 'orange' : 'gray'}
+            bg={active ? undefined : 'bg.panel'}
+            borderColor="border.emphasized"
+            aria-pressed={active}
+            onClick={() => onChange(option.id)}
+          >
+            {option.label}
+          </Button>
+        );
+      })}
+    </HStack>
+  );
+}
+
+function GroupHeader({
+  subject,
+  decks,
+  onQuizAll,
+}: {
+  subject: string;
+  decks: Deck[];
+  onQuizAll?: () => void;
+}) {
+  const cards = decks.reduce((sum, deck) => sum + deck.cards.length, 0);
+  return (
+    <HStack justify="space-between" gap={3} mt={2}>
+      <Box minW={0}>
+        <Heading
+          as="h2"
+          fontSize="lg"
+          fontWeight="semibold"
+          letterSpacing="-0.02em"
+          truncate
+        >
+          {subject || NO_SUBJECT_LABEL}
+        </Heading>
+        <Text fontSize="xs" color="fg.subtle">
+          {decks.length} {decks.length === 1 ? 'lista' : 'listaa'} · {cards}{' '}
+          korttia
+        </Text>
+      </Box>
+      {onQuizAll && decks.length > 1 ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          borderRadius="full"
+          flexShrink={0}
+          color="orange.800"
+          onClick={onQuizAll}
+        >
+          <LuPlay />
+          Kysy kaikista
+        </Button>
+      ) : null}
+    </HStack>
+  );
+}
+
+function ListHeader({
+  owner,
+  hasDecks,
+  onCreate,
+}: {
+  owner: NameForms | null;
+  hasDecks: boolean;
+  onCreate: () => void;
+}) {
+  return (
+    <PageHeader
+      title={owner ? `${owner.genitive} kokonaisuudet` : 'Kokonaisuudet'}
+      subtitle={
+        owner
+          ? `Voit lisätä ja muokata ${owner.genitive} listoja ja katsoa hänen tuloksiaan.`
+          : 'Omat sanalistasi ja tuloksesi.'
+      }
+      actions={
+        hasDecks ? (
+          <Button
+            colorPalette="orange"
+            borderRadius="full"
+            minH="44px"
+            w={{ base: 'full', sm: 'auto' }}
+            onClick={onCreate}
+          >
+            <LuPlus />
+            Uusi kokonaisuus
+          </Button>
+        ) : null
+      }
+    />
+  );
+}
+
+/** Which decks are shown under the current subject filter. */
+function visibleDecks(decks: Deck[], filter: string | null) {
+  const subjects = subjectsOf(decks);
+  const active = filter !== null && subjects.includes(filter) ? filter : null;
+  return {
+    subjects,
+    active,
+    visible:
+      active === null ? decks : decks.filter(deck => deck.subject === active),
+  };
+}
+
+function toggledSelection(selectedIds: string[], id: string): string[] {
+  return selectedIds.includes(id)
+    ? selectedIds.filter(item => item !== id)
+    : [...selectedIds, id];
+}
+
+function toggledVisible(selectedIds: string[], visibleIds: string[]): string[] {
+  const selected = new Set(selectedIds);
+  const visible = new Set(visibleIds);
+  const allSelected =
+    visibleIds.length > 0 && visibleIds.every(id => selected.has(id));
+  return allSelected
+    ? selectedIds.filter(id => !visible.has(id))
+    : [...new Set([...selectedIds, ...visibleIds])];
+}
+
 export function DeckList({
   decks,
   progress,
   selectedIds,
-  onToggle,
-  onToggleAll,
-  onClearSelection,
+  subjectFilter,
+  onSubjectFilter,
+  onSelectedIds,
   onCreate,
   onEdit,
   onStats,
@@ -253,86 +409,105 @@ export function DeckList({
   decks: Deck[];
   progress: ProgressMap;
   selectedIds: string[];
-  onToggle: (id: string) => void;
-  onToggleAll: () => void;
-  onClearSelection: () => void;
+  /** null shows every subject. */
+  subjectFilter: string | null;
+  onSubjectFilter: (subject: string | null) => void;
+  onSelectedIds: (ids: string[]) => void;
   onCreate: () => void;
   onEdit: (id: string) => void;
   onStats: (id: string) => void;
-  onQuiz: (id: string) => void;
+  onQuiz: (ids: string[]) => void;
   onQuizSelected: () => void;
   /** Set when a parent is managing someone else's lists. */
   owner: NameForms | null;
 }) {
   const studying = owner === null;
+  const {
+    subjects,
+    active: activeFilter,
+    visible,
+  } = visibleDecks(decks, subjectFilter);
+  const groups = groupBySubject(visible);
+  const showGroupHeaders = groups.length > 1 || subjects.length > 0;
   const selected = new Set(selectedIds);
-  const allSelected = decks.length > 0 && selected.size === decks.length;
+  const visibleIds = visible.map(deck => deck.id);
+  const allVisibleSelected =
+    visibleIds.length > 0 && visibleIds.every(id => selected.has(id));
   const selectedCards = decks
     .filter(deck => selected.has(deck.id))
     .reduce((sum, deck) => sum + deck.cards.length, 0);
+  const toggle = (id: string) =>
+    onSelectedIds(toggledSelection(selectedIds, id));
+  const toggleVisible = () =>
+    onSelectedIds(toggledVisible(selectedIds, visibleIds));
 
   return (
     <VStack align="stretch" gap={5}>
-      <PageHeader
-        title={owner ? `${owner.genitive} kokonaisuudet` : 'Kokonaisuudet'}
-        subtitle={
-          owner
-            ? `Voit lisätä ja muokata ${owner.genitive} listoja ja katsoa hänen tuloksiaan.`
-            : 'Omat sanalistasi ja tuloksesi.'
-        }
-        actions={
-          decks.length > 0 ? (
-            <Button
-              colorPalette="orange"
-              borderRadius="full"
-              minH="44px"
-              w={{ base: 'full', sm: 'auto' }}
-              onClick={onCreate}
-            >
-              <LuPlus />
-              Uusi kokonaisuus
-            </Button>
-          ) : null
-        }
+      <ListHeader
+        owner={owner}
+        hasDecks={decks.length > 0}
+        onCreate={onCreate}
       />
       {decks.length === 0 ? (
         <EmptyState owner={owner} onCreate={onCreate} />
       ) : (
         <>
-          <Overview decks={decks} progress={progress} />
+          {subjects.length > 1 ? (
+            <SubjectFilter
+              subjects={subjects}
+              value={activeFilter}
+              onChange={onSubjectFilter}
+            />
+          ) : null}
+          <Overview decks={visible} progress={progress} />
           {studying ? (
-            <HStack justify="space-between" gap={3} mt={1}>
+            <HStack justify="space-between" gap={3}>
               <Text fontSize="sm" color="fg.muted">
                 Valitse useampi, niin voit kerrata ne yhdessä.
               </Text>
-              {decks.length > 1 ? (
+              {visible.length > 1 ? (
                 <Button
                   variant="ghost"
                   size="sm"
                   borderRadius="full"
                   flexShrink={0}
                   color="orange.800"
-                  onClick={onToggleAll}
+                  onClick={toggleVisible}
                 >
-                  {allSelected ? 'Poista valinnat' : 'Valitse kaikki'}
+                  {allVisibleSelected ? 'Poista valinnat' : 'Valitse kaikki'}
                 </Button>
               ) : null}
             </HStack>
           ) : null}
-          <SimpleGrid columns={{ base: 1, md: 2 }} gap={3}>
-            {decks.map(deck => (
-              <DeckCard
-                key={deck.id}
-                deck={deck}
-                progress={progress}
-                checked={selected.has(deck.id)}
-                onToggle={studying ? () => onToggle(deck.id) : undefined}
-                onEdit={() => onEdit(deck.id)}
-                onStats={() => onStats(deck.id)}
-                onQuiz={studying ? () => onQuiz(deck.id) : undefined}
-              />
-            ))}
-          </SimpleGrid>
+          {groups.map(group => (
+            <VStack key={group.subject || 'none'} align="stretch" gap={3}>
+              {showGroupHeaders ? (
+                <GroupHeader
+                  subject={group.subject}
+                  decks={group.decks}
+                  onQuizAll={
+                    studying
+                      ? () => onQuiz(group.decks.map(deck => deck.id))
+                      : undefined
+                  }
+                />
+              ) : null}
+              <SimpleGrid columns={{ base: 1, md: 2 }} gap={3}>
+                {group.decks.map(deck => (
+                  <DeckCard
+                    key={deck.id}
+                    deck={deck}
+                    progress={progress}
+                    checked={selected.has(deck.id)}
+                    onToggle={studying ? () => toggle(deck.id) : undefined}
+                    onEdit={() => onEdit(deck.id)}
+                    onStats={() => onStats(deck.id)}
+                    onQuiz={studying ? () => onQuiz([deck.id]) : undefined}
+                  />
+                ))}
+              </SimpleGrid>
+            </VStack>
+          ))}
         </>
       )}
       {studying && selectedIds.length > 0 && (
@@ -345,7 +520,7 @@ export function DeckList({
               boxSize="48px"
               bg="bg.panel"
               borderColor="border.emphasized"
-              onClick={onClearSelection}
+              onClick={() => onSelectedIds([])}
             >
               <LuX />
             </IconButton>

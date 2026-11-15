@@ -56,6 +56,7 @@ function toDeck(id: string, data: DocumentData): Deck {
   return {
     id,
     name: typeof data.name === 'string' ? data.name : 'Nimetön',
+    subject: typeof data.subject === 'string' ? data.subject.trim() : '',
     cards: asCards(data.cards),
   };
 }
@@ -84,6 +85,7 @@ export function subscribeDecks(
 export async function saveDeck(input: {
   id?: string;
   name: string;
+  subject: string;
   cards: Card[];
   owner: string;
   email: string;
@@ -94,6 +96,7 @@ export async function saveDeck(input: {
     doc(db, DECKS, id),
     {
       name: input.name,
+      subject: input.subject,
       cards: input.cards,
       updatedAt: serverTimestamp(),
       updatedBy: input.email,

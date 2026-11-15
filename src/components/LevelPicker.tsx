@@ -2,16 +2,43 @@
 
 import { Box, Button, HStack, Text, VStack } from '@chakra-ui/react';
 import { LuCheck } from 'react-icons/lu';
-import { SENTENCE_LEVELS } from '@/lib/levels';
+import { levelById, SENTENCE_LEVELS } from '@/lib/levels';
 
 /** Sentence difficulty, from first grade up to upper secondary school. */
 export function LevelPicker({
   level,
   onLevel,
+  locked = false,
 }: {
   level: number;
   onLevel: (level: number) => void;
+  /** Shows only the current level when a parent decides it. */
+  locked?: boolean;
 }) {
+  if (locked) {
+    const current = levelById(level);
+    return (
+      <Box
+        bg="bg.panel"
+        borderWidth="1px"
+        borderColor="border"
+        borderRadius="xl"
+        px={4}
+        py={3}
+      >
+        <HStack gap={2}>
+          <Text fontWeight="semibold">{current.label}</Text>
+          <Text fontSize="sm" color="fg.muted">
+            {current.school}
+          </Text>
+        </HStack>
+        <Text fontSize="sm" color="fg.muted">
+          Vanhempasi valitsee tason. Kun vastaat hyvin, saat ehdotuksen
+          seuraavasta tasosta.
+        </Text>
+      </Box>
+    );
+  }
   return (
     <VStack
       align="stretch"

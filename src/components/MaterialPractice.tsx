@@ -68,6 +68,7 @@ export function MaterialSetup({
   materials,
   count,
   level,
+  levelLocked,
   onCount,
   onLevel,
   onStart,
@@ -76,6 +77,7 @@ export function MaterialSetup({
   materials: Material[];
   count: number;
   level: number;
+  levelLocked: boolean;
   onCount: (count: number) => void;
   onLevel: (level: number) => void;
   onStart: () => void;
@@ -143,7 +145,7 @@ export function MaterialSetup({
         >
           Taso
         </Text>
-        <LevelPicker level={level} onLevel={onLevel} />
+        <LevelPicker level={level} onLevel={onLevel} locked={levelLocked} />
       </Box>
       <ActionBar>
         <Button

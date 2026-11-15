@@ -89,6 +89,7 @@ export function ApplySession({
   language,
   count,
   level,
+  onResult,
   onExit,
 }: {
   decks: Deck[];
@@ -96,6 +97,8 @@ export function ApplySession({
   language: SentenceLanguage;
   count: number;
   level: number;
+  /** Called after each graded answer, for daily counters. */
+  onResult: (correct: boolean) => void;
   /** Summary when the round was cut short, null when it ended normally. */
   onExit: (summary: Counts | null) => void;
 }) {
@@ -108,6 +111,7 @@ export function ApplySession({
       language={language}
       count={count}
       level={level}
+      onResult={onResult}
       onExit={onExit}
       onRestart={() => {
         setRound(current => current + 1);
@@ -123,6 +127,7 @@ function ApplyRound({
   language,
   count,
   level,
+  onResult,
   onExit,
   onRestart,
 }: {
@@ -131,6 +136,7 @@ function ApplyRound({
   language: SentenceLanguage;
   count: number;
   level: number;
+  onResult: (correct: boolean) => void;
   onExit: (summary: Counts | null) => void;
   onRestart: () => void;
 }) {
@@ -245,6 +251,7 @@ function ApplyRound({
     try {
       const result = await fetchGrade(item, answer, level);
       setGrade(result);
+      onResult(result.correct);
       setCounts(current => ({
         correct: current.correct + (result.correct ? 1 : 0),
         incorrect: current.incorrect + (result.correct ? 0 : 1),

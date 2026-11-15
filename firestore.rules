@@ -102,10 +102,25 @@ service cloud.firestore {
     match /sanasiiliSettings/{email} {
       allow read: if canManage(email);
       allow write: if canManage(email)
-        && request.resource.data.keys().hasOnly(['sentenceLevel', 'updatedAt', 'updatedBy'])
-        && request.resource.data.sentenceLevel is int
-        && request.resource.data.sentenceLevel >= 1
-        && request.resource.data.sentenceLevel <= 5;
+        && request.resource.data.keys().hasOnly(['sentenceLevel', 'weeklyGoal', 'updatedAt', 'updatedBy'])
+        && request.resource.data.get('sentenceLevel', 1) is int
+        && request.resource.data.get('sentenceLevel', 1) >= 1
+        && request.resource.data.get('sentenceLevel', 1) <= 5
+        && request.resource.data.get('weeklyGoal', 3) is int
+        && request.resource.data.get('weeklyGoal', 3) >= 1
+        && request.resource.data.get('weeklyGoal', 3) <= 7;
+    }
+
+    // Daily counters and earned rewards. Only the learner writes them, as a
+    // side effect of answering; parents may read them.
+    match /sanasiiliActivity/{email} {
+      allow read: if canManage(email);
+      allow write: if isAuthenticated() && me() == email;
+
+      match /days/{day} {
+        allow read: if canManage(email);
+        allow write: if isAuthenticated() && me() == email;
+      }
     }
 
     match /sanasiiliProgress/{email} {

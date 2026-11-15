@@ -224,12 +224,14 @@ function ApplyOptions({
   apply,
   cardCount,
   level,
+  levelLocked,
   onApply,
   onLevel,
 }: {
   apply: ApplySettings;
   cardCount: number;
   level: number;
+  levelLocked: boolean;
   onApply: (apply: ApplySettings) => void;
   onLevel: (level: number) => void;
 }) {
@@ -237,7 +239,7 @@ function ApplyOptions({
     <>
       <Box>
         <SectionLabel>Taso</SectionLabel>
-        <LevelPicker level={level} onLevel={onLevel} />
+        <LevelPicker level={level} onLevel={onLevel} locked={levelLocked} />
       </Box>
       <Box>
         <SectionLabel>Lauseen kieli</SectionLabel>
@@ -346,6 +348,7 @@ export function QuizSetup({
   length,
   apply,
   level,
+  levelLocked,
   onDirection,
   onMode,
   onLength,
@@ -361,6 +364,7 @@ export function QuizSetup({
   length: SessionLength;
   apply: ApplySettings;
   level: number;
+  levelLocked: boolean;
   onDirection: (direction: DirectionMode) => void;
   onMode: (mode: SetupMode) => void;
   onLength: (length: SessionLength) => void;
@@ -449,6 +453,7 @@ export function QuizSetup({
           apply={apply}
           cardCount={cards.length}
           level={level}
+          levelLocked={levelLocked}
           onApply={onApply}
           onLevel={onLevel}
         />

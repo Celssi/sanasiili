@@ -35,10 +35,8 @@ import {
   deleteDeck,
   recordAnswer,
   saveDeck,
-  saveSentenceLevel,
-  subscribeDecks,
-  subscribeProgress,
-  subscribeSentenceLevel,
+  recordSentence,
+  saveSettings,
 } from '@/lib/firestore';
 import type { Prompt } from '@/lib/scheduling';
 import { toaster } from '@/components/ui/toaster-instance';
@@ -50,8 +48,10 @@ import { QuizSetup } from '@/components/QuizSetup';
 import { QuizSession } from '@/components/QuizSession';
 import { ApplySession } from '@/components/ApplySession';
 import { MaterialScreens } from '@/components/MaterialScreens';
+import { ProgressHub } from '@/components/ProgressHub';
+import { useLearnerData, type LearnerData } from '@/hooks/useLearnerData';
+import { useGame } from '@/hooks/useGame';
 import { LevelPicker } from '@/components/LevelPicker';
-import { DEFAULT_LEVEL } from '@/lib/levels';
 import type { ApplySettings } from '@/components/QuizSetup';
 import type { SentenceLanguage } from '@/lib/application';
 import type {
@@ -500,6 +500,7 @@ type ScreenProps = {
   length: SessionLength;
   apply: ApplySettings;
   level: number;
+  levelLocked: boolean;
   email: string;
   owner: string;
   /** Name of the child whose lists a parent is managing. */
@@ -514,6 +515,7 @@ type ScreenProps = {
   onApply: (apply: ApplySettings) => void;
   onLevel: (level: number) => void;
   onGrade: (prompt: Prompt, correct: boolean) => Promise<void>;
+  onSentence: (correct: boolean, level: number) => void;
 };
 
 function StudyScreens(props: ScreenProps) {
@@ -632,6 +634,7 @@ function PracticeScreens({
   length,
   apply,
   level,
+  levelLocked,
   managed,
   onView,
   onDirection,
@@ -640,6 +643,7 @@ function PracticeScreens({
   onApply,
   onLevel,
   onGrade,
+  onSentence,
 }: ScreenProps) {
   if (managed) {
     // Parents never answer quizzes on their child's behalf.
@@ -660,6 +664,7 @@ function PracticeScreens({
         length={length}
         apply={apply}
         level={level}
+        levelLocked={levelLocked}
         onDirection={onDirection}
         onMode={onMode}
         onLength={onLength}
@@ -691,6 +696,7 @@ function PracticeScreens({
         language={view.language}
         count={view.count}
         level={view.level}
+        onResult={correct => onSentence(correct, view.level)}
         onExit={summary => {
           announceEarlyEnd('Lauseet päättyivät', summary);
           onView({ kind: 'list' });
@@ -724,53 +730,32 @@ function PracticeScreens({
   );
 }
 
-/**
- * Decks, progress and level of the learner on screen. Switching learner
- * clears the old data at once so it never shows under the wrong name.
- */
-function useLearnerData(owner: string) {
-  const [data, setData] = useState<{
-    owner: string;
-    decks: Deck[] | null;
-    progress: ProgressMap;
-    error: string | null;
-  }>({ owner, decks: null, progress: {}, error: null });
-  const [level, setLevel] = useState(DEFAULT_LEVEL);
-  const current =
-    data.owner === owner
-      ? data
-      : { owner, decks: null, progress: {}, error: null };
-
-  useEffect(() => {
-    const update = (patch: Partial<typeof data>) =>
-      setData(previous => ({
-        ...(previous.owner === owner
-          ? previous
-          : { owner, decks: null, progress: {}, error: null }),
-        ...patch,
-      }));
-    const stopDecks = subscribeDecks(
-      owner,
-      decks => update({ decks }),
-      err => update({ error: err.message || 'Listojen lataus epäonnistui.' })
-    );
-    const stopProgress = subscribeProgress(
-      owner,
-      progress => update({ progress }),
-      err => update({ error: err.message || 'Tilastojen lataus epäonnistui.' })
-    );
-    // A missing level is not worth an error banner; the default works.
-    const stopLevel = subscribeSentenceLevel(owner, setLevel, err =>
-      console.warn('Sentence level unavailable', err)
-    );
-    return () => {
-      stopDecks();
-      stopProgress();
-      stopLevel();
-    };
-  }, [owner]);
-
-  return { ...current, level, setLevel };
+function GameHub({
+  learner,
+  isOwn,
+  levelLocked,
+  learnerName,
+  onPolish,
+  onLevel,
+  onGoal,
+}: {
+  learner: LearnerData;
+  isOwn: boolean;
+  levelLocked: boolean;
+  learnerName: string | null;
+  onPolish?: (kind: 'deck' | 'material', id: string) => void;
+  onLevel: (level: number) => void;
+  onGoal?: (goal: number) => void;
+}) {
+  const game = useGame({
+    data: learner,
+    isOwn,
+    levelLocked,
+    onPolish,
+    onLevel,
+  });
+  if (!game) return null;
+  return <ProgressHub {...game} learnerName={learnerName} onGoal={onGoal} />;
 }
 
 /** Word lists: a spinner while loading, then the deck screens. */
@@ -811,7 +796,16 @@ export function StudyApp({ account }: { account: Account }) {
   const child = children.find(item => item.email === chosenOwner);
   const owner = child ? child.email : email;
   const managed = child ? nameForms(child.name) : null;
-  const { decks, progress, level, setLevel, error } = useLearnerData(owner);
+  const learner = useLearnerData(owner);
+  const { decks, progress, error } = learner;
+  const level = learner.settings.level;
+  const isOwn = owner === email;
+  // A child with an approved parent leaves level and goal to the parent.
+  const levelLocked =
+    isOwn &&
+    account.role === 'child' &&
+    links.some(link => link.status === 'approved');
+  const [materialStart, setMaterialStart] = useState<string[] | undefined>();
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [subjectFilter, setSubjectFilter] = useState<string | null>(null);
   const [view, setView] = useState<View>({ kind: 'list' });
@@ -831,12 +825,46 @@ export function StudyApp({ account }: { account: Account }) {
     window.scrollTo({ top: 0 });
   };
 
-  const changeLevel = (next: number) => {
-    setLevel(next);
-    saveSentenceLevel({ learner: owner, level: next, email }).catch(() =>
-      toaster.error({ title: 'Tason tallennus epäonnistui' })
+  const changeSettings = (patch: { level?: number; weeklyGoal?: number }) => {
+    learner.setSettings({
+      level: patch.level ?? learner.settings.level,
+      weeklyGoal: patch.weeklyGoal ?? learner.settings.weeklyGoal,
+    });
+    saveSettings({ learner: owner, email, ...patch }).catch(() =>
+      toaster.error({ title: 'Asetuksen tallennus epäonnistui' })
     );
   };
+  const changeLevel = (next: number) => changeSettings({ level: next });
+
+  const chooseSection = (next: Section) => {
+    setMaterialStart(undefined);
+    setSection(next);
+  };
+
+  const polish = (kind: 'deck' | 'material', id: string) => {
+    if (kind === 'deck') {
+      setSection('decks');
+      navigate({ kind: 'setup', deckIds: [id] });
+    } else {
+      setMaterialStart([id]);
+      setSection('materials');
+      setHomeTick(tick => tick + 1);
+    }
+  };
+
+  const hub = (
+    <GameHub
+      learner={learner}
+      isOwn={isOwn}
+      levelLocked={levelLocked}
+      learnerName={managed?.name ?? null}
+      onPolish={isOwn ? polish : undefined}
+      onLevel={changeLevel}
+      onGoal={
+        levelLocked ? undefined : weeklyGoal => changeSettings({ weeklyGoal })
+      }
+    />
+  );
 
   useEffect(
     () =>
@@ -862,6 +890,7 @@ export function StudyApp({ account }: { account: Account }) {
         onHome={() => {
           navigate({ kind: 'list' });
           setFamilyOpen(false);
+          setMaterialStart(undefined);
           setHomeTick(tick => tick + 1);
         }}
         onInstall={() => void installPWA()}
@@ -914,14 +943,23 @@ export function StudyApp({ account }: { account: Account }) {
                 level={level}
                 onLevel={changeLevel}
                 switcher={
-                  <SectionSwitch section={section} onSection={setSection} />
+                  <>
+                    {hub}
+                    <SectionSwitch section={section} onSection={chooseSection} />
+                  </>
                 }
+                materials={learner.materials}
+                startIds={materialStart}
+                levelLocked={levelLocked}
               />
             ) : (
               <DeckArea
                 decks={decks}
                 switcher={
-                  <SectionSwitch section={section} onSection={setSection} />
+                  <>
+                    {hub}
+                    <SectionSwitch section={section} onSection={chooseSection} />
+                  </>
                 }
                 screen={{
                   progress,
@@ -932,6 +970,7 @@ export function StudyApp({ account }: { account: Account }) {
                   length,
                   apply,
                   level,
+                  levelLocked,
                   email,
                   owner,
                   managed,
@@ -952,6 +991,12 @@ export function StudyApp({ account }: { account: Account }) {
                       direction: prompt.direction,
                       correct,
                     }),
+                  onSentence: (correct, sentenceLevel) =>
+                    void recordSentence({
+                      email,
+                      correct,
+                      level: sentenceLevel,
+                    }).catch(err => console.warn('Activity not saved', err)),
                 }}
               />
             )}

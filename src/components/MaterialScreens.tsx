@@ -1,18 +1,16 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, HStack, Spinner, VStack } from '@chakra-ui/react';
 import {
   deleteMaterial,
   newPieceId,
   recordAnswer,
   saveMaterial,
-  subscribeMaterials,
 } from '@/lib/firestore';
 import type { NameForms } from '@/lib/family';
 import { subjectsOf } from '@/lib/subjects';
 import { toaster } from '@/components/ui/toaster-instance';
-import { Alert } from '@/components/ui/alert';
 import { MaterialList } from '@/components/MaterialList';
 import { MaterialEditor } from '@/components/MaterialEditor';
 import { MaterialStats } from '@/components/MaterialStats';
@@ -104,6 +102,7 @@ function MaterialDetail({
   managed,
   progress,
   level,
+  levelLocked,
   count,
   canAdd,
   canPractice,
@@ -118,6 +117,7 @@ function MaterialDetail({
   managed: NameForms | null;
   progress: ProgressMap;
   level: number;
+  levelLocked: boolean;
   count: number;
   canAdd: boolean;
   canPractice: boolean;
@@ -168,6 +168,7 @@ function MaterialDetail({
         materials={pick(materials, view.ids)}
         count={count}
         level={level}
+        levelLocked={levelLocked}
         onCount={setCount}
         onLevel={onLevel}
         onCancel={toList}
@@ -192,6 +193,8 @@ function MaterialDetail({
             deckId: piece.materialId,
             direction: 'ab',
             correct,
+            kind: 'pieces',
+            level: view.level,
           })
         }
         onExit={summary => {
@@ -216,34 +219,33 @@ export function MaterialScreens({
   managed,
   progress,
   level,
+  levelLocked,
   onLevel,
   switcher,
+  materials,
+  startIds,
 }: {
   email: string;
   owner: string;
   managed: NameForms | null;
   progress: ProgressMap;
   level: number;
+  levelLocked: boolean;
   onLevel: (level: number) => void;
   /** Section switch shown on the list view. */
   switcher: ReactNode;
   isParentAccount: boolean;
+  materials: Material[] | null;
+  /** Opens practice setup for these materials, e.g. to polish a badge. */
+  startIds?: string[];
 }) {
-  const [materials, setMaterials] = useState<Material[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<MaterialView>({ kind: 'list' });
+  const [view, setView] = useState<MaterialView>(() =>
+    startIds?.length ? { kind: 'setup', ids: startIds } : { kind: 'list' }
+  );
   const [count, setCount] = useState(10);
   // Parents add materials for themselves and for children they manage.
   const canAdd = isParentAccount;
   const canPractice = managed === null;
-
-  useEffect(
-    () =>
-      subscribeMaterials(owner, setMaterials, err =>
-        setError(err.message || 'Aineistojen lataus epäonnistui.')
-      ),
-    [owner]
-  );
 
   const navigate = (next: MaterialView) => {
     setView(next);
@@ -251,14 +253,6 @@ export function MaterialScreens({
   };
   const toList = () => navigate({ kind: 'list' });
 
-  if (error) {
-    return (
-      <VStack align="stretch" gap={4}>
-        {switcher}
-        <Alert status="error" title={error} borderRadius="xl" />
-      </VStack>
-    );
-  }
   if (materials === null) {
     return (
       <VStack align="stretch">
@@ -280,6 +274,7 @@ export function MaterialScreens({
         managed={managed}
         progress={progress}
         level={level}
+        levelLocked={levelLocked}
         count={count}
         canAdd={canAdd}
         canPractice={canPractice}

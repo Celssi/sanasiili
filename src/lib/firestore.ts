@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  increment,
   onSnapshot,
   query,
   runTransaction,
@@ -11,8 +12,15 @@ import {
   type DocumentData,
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
-import { applyResult, emptyStats } from '@/lib/scheduling';
+import { applyResult, emptyStats, isDue } from '@/lib/scheduling';
 import { DEFAULT_LEVEL, isLevelId } from '@/lib/levels';
+import {
+  dayKey,
+  DEFAULT_WEEKLY_GOAL,
+  type Achievements,
+  type ActivityKind,
+  type DayStats,
+} from '@/lib/gamification';
 import type {
   Material,
   Piece,
@@ -28,6 +36,7 @@ const DECKS = 'sanasiiliDecks';
 const PROGRESS = 'sanasiiliProgress';
 const SETTINGS = 'sanasiiliSettings';
 const MATERIALS = 'sanasiiliMaterials';
+const ACTIVITY = 'sanasiiliActivity';
 
 /**
  * Answers saved before per-direction timestamps fall back to the card's
@@ -160,56 +169,230 @@ export function subscribeProgress(
   );
 }
 
+/** Day counters behind the weekly goal, daily tasks and level-ups. */
+function dayCounters(input: {
+  correct: boolean;
+  kind: ActivityKind;
+  wasDue?: boolean;
+  fresh?: boolean;
+  level?: number;
+}) {
+  const add = (yes: boolean | undefined) => increment(yes ? 1 : 0);
+  return {
+    date: dayKey(new Date()),
+    answers: increment(1),
+    correct: add(input.correct),
+    reviewed: add(input.wasDue),
+    fresh: add(input.fresh),
+    [input.kind]: increment(1),
+    ...(input.level
+      ? {
+          levelAnswers: { [input.level]: increment(1) },
+          levelCorrect: { [input.level]: add(input.correct) },
+        }
+      : {}),
+    updatedAt: serverTimestamp(),
+  };
+}
+
+function dayRef(email: string) {
+  return doc(db, ACTIVITY, email, 'days', dayKey(new Date()));
+}
+
 export async function recordAnswer(input: {
   email: string;
   cardId: string;
   deckId: string;
   direction: Direction;
   correct: boolean;
+  /** 'piece' for study materials; cards otherwise. */
+  kind?: 'cards' | 'pieces';
+  /** Level the question was made for, for level-up suggestions. */
+  level?: number;
 }): Promise<void> {
   const ref = doc(db, PROGRESS, input.email, 'cards', input.cardId);
-  await runTransaction(db, async transaction => {
+  const now = Date.now();
+  const before = await runTransaction(db, async transaction => {
     const snapshot = await transaction.get(ref);
     const data = snapshot.exists() ? snapshot.data() : {};
     const updated = millisOf(data.updatedAt);
     const ab = asStats(data.ab, updated);
     const ba = asStats(data.ba, updated);
-    const now = Date.now();
     transaction.set(ref, {
       deckId: input.deckId,
       ab: input.direction === 'ab' ? applyResult(ab, input.correct, now) : ab,
       ba: input.direction === 'ba' ? applyResult(ba, input.correct, now) : ba,
       updatedAt: serverTimestamp(),
     });
+    return input.direction === 'ab' ? ab : ba;
   });
+  // The day log is a bonus; a failure here must never lose the answer.
+  await setDoc(
+    dayRef(input.email),
+    dayCounters({
+      correct: input.correct,
+      kind: input.kind ?? 'cards',
+      wasDue: isDue(before, now),
+      fresh: before.correct + before.incorrect === 0,
+      level: input.level,
+    }),
+    { merge: true }
+  ).catch(err => console.warn('Activity not saved', err));
 }
 
-/** Sentence level of a learner; the default until someone picks one. */
-export function subscribeSentenceLevel(
+/** Logs a sentence answer, which has no card progress of its own. */
+export async function recordSentence(input: {
+  email: string;
+  correct: boolean;
+  level: number;
+}): Promise<void> {
+  await setDoc(
+    dayRef(input.email),
+    dayCounters({
+      correct: input.correct,
+      kind: 'sentences',
+      level: input.level,
+    }),
+    { merge: true }
+  );
+}
+
+function asCount(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function asCountMap(value: unknown): Record<string, number> {
+  if (!value || typeof value !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).map(([key, count]) => [
+      key,
+      asCount(count),
+    ])
+  );
+}
+
+/** Activity of the last `days` days, keyed by date. */
+export function subscribeDays(
   email: string,
-  onData: (level: number) => void,
+  days: number,
+  onData: (days: Record<string, DayStats>) => void,
   onError: (error: Error) => void
 ) {
+  const since = new Date();
+  since.setDate(since.getDate() - days);
   return onSnapshot(
-    doc(db, SETTINGS, email),
+    query(
+      collection(db, ACTIVITY, email, 'days'),
+      where('date', '>=', dayKey(since))
+    ),
     snapshot => {
-      const value: unknown = snapshot.data()?.sentenceLevel;
-      onData(isLevelId(value) ? value : DEFAULT_LEVEL);
+      const result: Record<string, DayStats> = {};
+      for (const item of snapshot.docs) {
+        const data = item.data();
+        result[item.id] = {
+          answers: asCount(data.answers),
+          correct: asCount(data.correct),
+          reviewed: asCount(data.reviewed),
+          fresh: asCount(data.fresh),
+          cards: asCount(data.cards),
+          pieces: asCount(data.pieces),
+          sentences: asCount(data.sentences),
+          levelAnswers: asCountMap(data.levelAnswers),
+          levelCorrect: asCountMap(data.levelCorrect),
+        };
+      }
+      onData(result);
     },
     error => onError(error)
   );
 }
 
-export async function saveSentenceLevel(input: {
-  learner: string;
-  level: number;
+/** Best number of known items ever and the badges earned so far. */
+export function subscribeAchievements(
+  email: string,
+  onData: (achievements: Achievements) => void,
+  onError: (error: Error) => void
+) {
+  return onSnapshot(
+    doc(db, ACTIVITY, email),
+    snapshot => {
+      const data = snapshot.data() ?? {};
+      const badges =
+        data.badges && typeof data.badges === 'object'
+          ? Object.keys(data.badges as object)
+          : [];
+      onData({ bestKnown: asCount(data.bestKnown), badges });
+    },
+    error => onError(error)
+  );
+}
+
+export async function saveAchievements(input: {
   email: string;
+  bestKnown?: number;
+  newBadges?: string[];
 }): Promise<void> {
-  await setDoc(doc(db, SETTINGS, input.learner), {
-    sentenceLevel: input.level,
-    updatedAt: serverTimestamp(),
-    updatedBy: input.email,
-  });
+  await setDoc(
+    doc(db, ACTIVITY, input.email),
+    {
+      ...(input.bestKnown !== undefined ? { bestKnown: input.bestKnown } : {}),
+      ...(input.newBadges?.length
+        ? {
+            badges: Object.fromEntries(
+              input.newBadges.map(id => [id, serverTimestamp()])
+            ),
+          }
+        : {}),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+
+export type LearnerSettings = { level: number; weeklyGoal: number };
+
+/** A learner's level and weekly goal; defaults until someone picks them. */
+export function subscribeSettings(
+  email: string,
+  onData: (settings: LearnerSettings) => void,
+  onError: (error: Error) => void
+) {
+  return onSnapshot(
+    doc(db, SETTINGS, email),
+    snapshot => {
+      const data = snapshot.data() ?? {};
+      const level: unknown = data.sentenceLevel;
+      const goal: unknown = data.weeklyGoal;
+      onData({
+        level: isLevelId(level) ? level : DEFAULT_LEVEL,
+        weeklyGoal:
+          typeof goal === 'number' && goal >= 1 && goal <= 7
+            ? goal
+            : DEFAULT_WEEKLY_GOAL,
+      });
+    },
+    error => onError(error)
+  );
+}
+
+export async function saveSettings(input: {
+  learner: string;
+  email: string;
+  level?: number;
+  weeklyGoal?: number;
+}): Promise<void> {
+  await setDoc(
+    doc(db, SETTINGS, input.learner),
+    {
+      ...(input.level !== undefined ? { sentenceLevel: input.level } : {}),
+      ...(input.weeklyGoal !== undefined
+        ? { weeklyGoal: input.weeklyGoal }
+        : {}),
+      updatedAt: serverTimestamp(),
+      updatedBy: input.email,
+    },
+    { merge: true }
+  );
 }
 
 const PIECE_KINDS = new Set(['fact', 'concept', 'skill']);

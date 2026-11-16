@@ -124,7 +124,7 @@ function LengthPicker({
 }) {
   return (
     <VStack align="stretch" gap={3}>
-      <SimpleGrid columns={3} gap={2}>
+      <SimpleGrid columns={{ base: 1, sm: 3 }} gap={2}>
         {LENGTHS.map(item => (
           <OptionButton
             key={item.kind}
@@ -138,7 +138,7 @@ function LengthPicker({
                 color="orange.fg"
                 fontSize="lg"
                 flexShrink={0}
-                display={{ base: 'none', md: 'flex' }}
+                display={{ base: 'flex', sm: 'none', md: 'flex' }}
                 alignItems="center"
                 h="24px"
               >
@@ -146,12 +146,7 @@ function LengthPicker({
               </Box>
               <Box minW={0}>
                 <Text fontWeight="semibold">{item.label}</Text>
-                <Text
-                  fontSize="sm"
-                  color="fg.muted"
-                  fontWeight="normal"
-                  display={{ base: 'none', sm: 'block' }}
-                >
+                <Text fontSize="sm" color="fg.muted" fontWeight="normal">
                   {item.hint}
                 </Text>
               </Box>
@@ -243,7 +238,7 @@ function ApplyOptions({
       </Box>
       <Box>
         <SectionLabel>Lauseen kieli</SectionLabel>
-        <SimpleGrid columns={3} gap={2}>
+        <SimpleGrid columns={{ base: 1, sm: 3 }} gap={2}>
           {SENTENCE_LANGUAGES.map(item => (
             <OptionButton
               key={item.id}
@@ -461,7 +456,7 @@ export function QuizSetup({
         <>
           <Box>
             <SectionLabel>Suunta</SectionLabel>
-            <SimpleGrid columns={3} gap={2}>
+            <SimpleGrid columns={{ base: 1, sm: 3 }} gap={2}>
               {directions.map(item => (
                 <OptionButton
                   key={item.id}
@@ -473,7 +468,7 @@ export function QuizSetup({
                       color="orange.fg"
                       fontSize="lg"
                       flexShrink={0}
-                      display={{ base: 'none', md: 'flex' }}
+                      display={{ base: 'flex', sm: 'none', md: 'flex' }}
                       alignItems="center"
                     >
                       {item.id === 'mixed' ? (

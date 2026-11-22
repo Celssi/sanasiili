@@ -9,6 +9,7 @@ import {
   pickPieces,
   pieceState,
   shuffleChoice,
+  questionFocus,
   suggestedType,
 } from './materials.ts';
 
@@ -53,12 +54,15 @@ test('pickPieces draws distinct pieces up to the count', () => {
   assert.equal(pickPieces(pieces, {}, 10, NOW, Math.random).length, 3);
 });
 
-test('skills always become calculations', () => {
-  assert.equal(suggestedType('skill', Math.random), 'number');
-  assert.notEqual(
-    suggestedType('fact', () => 0.99),
-    'number'
+test('facts and concepts are written answers, skills calculations', () => {
+  assert.equal(suggestedType('skill'), 'number');
+  assert.equal(suggestedType('fact'), 'short');
+  assert.equal(suggestedType('concept'), 'short');
+  assert.equal(
+    questionFocus('concept', () => 0),
+    'merkitys'
   );
+  assert.equal(questionFocus('skill', Math.random), 'laskutehtävä');
 });
 
 test('parseAnalyzeRequest checks image type and count', () => {

@@ -204,17 +204,31 @@ export function pickPieces<T extends { id: string }>(
   return picked;
 }
 
-/** A question type suggestion per piece, so rounds do not look alike. */
-export function suggestedType(
-  kind: PieceKind,
-  rng: () => number
-): QuestionType {
-  if (kind === 'skill') return 'number';
-  const options: QuestionType[] =
-    kind === 'concept'
-      ? ['short', 'choice', 'choice', 'truefalse']
-      : ['choice', 'truefalse', 'short', 'choice'];
-  return options[Math.floor(rng() * options.length)] ?? 'choice';
+/**
+ * Facts and concepts are asked as short written answers, like the review
+ * questions at the end of a textbook chapter; skills become calculations.
+ */
+export function suggestedType(kind: PieceKind): QuestionType {
+  return kind === 'skill' ? 'number' : 'short';
+}
+
+const FOCUS_BY_KIND: Record<Exclude<PieceKind, 'skill'>, string[]> = {
+  fact: ['tärkein asia', 'tärkein asia', 'syy tai seuraus'],
+  concept: [
+    'merkitys',
+    'merkitys',
+    'esimerkki',
+    'ero tai yhteys toiseen asiaan',
+  ],
+};
+
+/** What to ask about a piece this time, so rounds vary without made-up stories. */
+export function questionFocus(kind: PieceKind, rng: () => number): string {
+  if (kind === 'skill') return 'laskutehtävä';
+  const options = FOCUS_BY_KIND[kind];
+  return (
+    options[Math.floor(rng() * options.length)] ?? options[0] ?? 'merkitys'
+  );
 }
 
 /** Moves the right option to a random place, as Claude tends to put it first. */

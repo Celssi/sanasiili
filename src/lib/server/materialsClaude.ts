@@ -5,6 +5,7 @@ import { levelById } from '@/lib/levels';
 import {
   evaluateExpression,
   numbersMatch,
+  questionFocus,
   randomTheme,
   shuffleChoice,
   suggestedType,
@@ -109,16 +110,13 @@ export async function analyzePages(input: {
 
 // ----- Questions -----
 
-const QUESTION_SYSTEM = `Teet suomalaiselle koululaiselle kysymyksiä tietopaloista. Jokaisesta palasta tehdään yksi kysymys pyydettyä tyyppiä.
-Kysymyksen on perustuttava vain palan sisältöön, ja sen on oltava yksiselitteinen. Älä paljasta vastausta kysymyksessä. Vaihtele muotoilua ja näkökulmaa: kysy välillä syytä, esimerkkiä, vertailua tai arkista tilannetta eikä toista oppikirjan lausetta sellaisenaan.
+const QUESTION_SYSTEM = `Teet suomalaiselle koululaiselle kertauskysymyksiä tietopaloista, samanlaisia kuin oppikirjan kappaleen lopussa. Jokaisesta palasta tehdään yksi kysymys pyydettyä tyyppiä.
+Kysymyksen on perustuttava vain palan sisältöön, ja sen on oltava yksiselitteinen. Älä paljasta vastausta kysymyksessä.
 Tyypit:
-- choice: kysymys ja 3–4 vastausvaihtoehtoa, joista tasan yksi on oikein. Väärät vaihtoehdot ovat uskottavia mutta selvästi vääriä. answerIndex on oikean vaihtoehdon indeksi nollasta alkaen.
-- truefalse: väite, joka on joko tosi tai epätosi. Tee välillä epätosi väite muuttamalla yksi olennainen asia. truth kertoo, onko väite tosi.
-- short: kysymys, johon vastataan muutamalla sanalla tai lauseella. reference on hyvä mallivastaus.
-- number: laskutehtävä palan taidosta uusilla luvuilla, myös sanallisena tehtävänä. Anna expression, joka laskee vastauksen pelkillä luvuilla ja merkeillä + - * / ( ), sekä numberAnswer ja tarvittaessa yksikkö kentässä unit. Pidä luvut oppilaan tason mukaisina.
-Jokaisella rivillä on teema. Käytä sitä tilanteen tai esimerkin pohjana, kun se sopii luontevasti, jotta kysymykset vaihtelevat kerrasta toiseen. Laskutehtävissä keksi aina uudet luvut, älä käytä esimerkkitehtävän lukuja.
+- short: suora, lyhyt kysymyslause, joka päättyy kysymysmerkkiin ja kysyy yhtä asiaa. Esimerkiksi "Mitä tarkoittaa karttamerkki?", "Miksi vesi haihtuu?", "Missä lämpötilassa vesi jäätyy?" tai "Anna esimerkki nisäkkäästä." Rivin focus kertoo, mitä palasta kysytään tällä kertaa; jos se ei sovi palaan, kysy palan tärkeintä asiaa. Älä keksi tarinoita, tilanteita, henkilöitä tai juhlia, älä kirjoita väitteitä äläkä toista palan lausetta sellaisenaan. Kysymykseen voi vastata muutamalla sanalla tai yhdellä lyhyellä lauseella. reference on lyhyt mallivastaus oppilaan sanoin.
+- number: laskutehtävä palan taidosta uusilla luvuilla. Sanallisen tehtävän tilanne voi tulla rivin teemasta, kun se sopii luontevasti. Anna expression, joka laskee vastauksen pelkillä luvuilla ja merkeillä + - * / ( ), sekä numberAnswer ja tarvittaessa yksikkö kentässä unit. Keksi aina uudet luvut, älä käytä esimerkkitehtävän lukuja, ja pidä luvut oppilaan tason mukaisina.
 Kirjoita jokaiseen explanation-kenttään lyhyt selitys, joka näytetään vastauksen jälkeen. Täytä tyypille kuulumattomat kentät tyhjällä merkkijonolla, nollalla, false-arvolla tai tyhjällä listalla.
-Kieli on suomi ja sävy ystävällinen. Sovita sanasto ja vaikeus oppilaan tasoon.`;
+Kieli on selkeää yleiskieltä, ja sanasto ja vaikeus sopivat oppilaan tasoon.`;
 
 const QuestionSchema = z.object({
   questions: z.array(
@@ -208,8 +206,10 @@ export async function makeQuestions(input: {
       kind: piece.kind,
       text: piece.text,
       ...(piece.example ? { example: piece.example } : {}),
-      type: suggestedType(piece.kind, Math.random),
-      theme: randomTheme(Math.random),
+      type: suggestedType(piece.kind),
+      ...(piece.kind === 'skill'
+        ? { theme: randomTheme(Math.random) }
+        : { focus: questionFocus(piece.kind, Math.random) }),
     })
   );
   const response = await client().beta.messages.parse({

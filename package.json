@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "node scripts/update-cache-version.js sanasiili && next build --turbopack",
-    "build:docker": "node scripts/update-cache-version.js sanasiili && next build --turbopack",
+    "build": "next build --turbopack",
+    "build:docker": "next build --turbopack",
     "start": "next start",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -13,7 +13,6 @@
     "lint:fix": "oxlint . --fix",
     "test": "node --experimental-strip-types --test src/lib/*.test.ts",
     "sync-firestore-rules": "node scripts/sync-firestore-rules.js",
-    "update-cache": "node scripts/update-cache-version.js sanasiili",
     "generate:pwa": "python3 scripts/generate-pwa-assets.py",
     "doctor": "react-doctor"
   },

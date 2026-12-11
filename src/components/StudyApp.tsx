@@ -70,13 +70,23 @@ type View =
   | { kind: 'list' }
   | { kind: 'edit'; deckId: string | null }
   | { kind: 'stats'; deckId: string }
-  | { kind: 'setup'; deckIds: string[] }
+  | {
+      kind: 'setup';
+      deckIds: string[];
+      /** Asks only these cards, for a round a daily task opened. */
+      cardIds?: string[];
+    }
   | {
       kind: 'quiz';
       deckIds: string[];
       direction: DirectionMode;
       mode: StudyMode;
       length: SessionLength;
+      /**
+       * Asks only these cards, for a round a daily task opened. Missing means
+       * every card of the selected decks.
+       */
+      cardIds?: string[];
     }
   | {
       kind: 'apply';
@@ -84,6 +94,8 @@ type View =
       language: SentenceLanguage;
       count: number;
       level: number;
+      /** Asks only these cards; missing means every card of the decks. */
+      cardIds?: string[];
     };
 
 async function persistDeck(input: {
@@ -694,13 +706,20 @@ function PracticeScreens({
         onStart={() =>
           onView(
             mode === 'apply'
-              ? { kind: 'apply', deckIds: view.deckIds, ...apply, level }
+              ? {
+                  kind: 'apply',
+                  deckIds: view.deckIds,
+                  ...apply,
+                  level,
+                  cardIds: view.cardIds,
+                }
               : {
                   kind: 'quiz',
                   deckIds: view.deckIds,
                   direction,
                   mode,
                   length,
+                  cardIds: view.cardIds,
                 }
           )
         }
@@ -734,6 +753,7 @@ function PracticeScreens({
         mode={view.mode}
         length={view.length}
         progress={progress}
+        cardIds={view.cardIds}
         onExit={summary => {
           announceEarlyEnd('Kysely päättyi', summary);
           onView({ kind: 'list' });

@@ -429,6 +429,11 @@ type QuizProps = {
   mode: StudyMode;
   length: SessionLength;
   progress: ProgressMap;
+  /**
+   * Asks only these cards, for a round that belongs to a daily task. Missing
+   * or empty means every card of the selected decks.
+   */
+  cardIds?: string[];
   onGrade: (prompt: Prompt, correct: boolean) => Promise<void>;
   /** Summary when the round was cut short, null when it ended normally. */
   onExit: (summary: Counts | null) => void;
@@ -455,16 +460,22 @@ function QuizRound({
   mode,
   length,
   progress,
+  cardIds,
   onGrade,
   onExit,
   onRestart,
 }: QuizProps & { onRestart: () => void }) {
   const cards = useMemo<StudyCard[]>(() => {
     const selected = new Set(selectedIds);
+    const wanted = cardIds?.length ? new Set(cardIds) : null;
     return decks
       .filter(deck => selected.has(deck.id))
-      .flatMap(deck => deck.cards.map(card => ({ ...card, deckId: deck.id })));
-  }, [decks, selectedIds]);
+      .flatMap(deck =>
+        deck.cards
+          .filter(card => !wanted || wanted.has(card.id))
+          .map(card => ({ ...card, deckId: deck.id }))
+      );
+  }, [decks, selectedIds, cardIds]);
   const deckName = useMemo(() => {
     const names = new Map(decks.map(deck => [deck.id, deck.name]));
     return (deckId: string) =>

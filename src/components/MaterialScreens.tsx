@@ -224,6 +224,7 @@ export function MaterialScreens({
   switcher,
   materials,
   startIds,
+  startCount,
 }: {
   email: string;
   owner: string;
@@ -238,11 +239,13 @@ export function MaterialScreens({
   materials: Material[] | null;
   /** Opens practice setup for these materials, e.g. to polish a badge. */
   startIds?: string[];
+  /** Number of questions the setup starts with, when it was opened for a task. */
+  startCount?: number;
 }) {
   const [view, setView] = useState<MaterialView>(() =>
     startIds?.length ? { kind: 'setup', ids: startIds } : { kind: 'list' }
   );
-  const [count, setCount] = useState(10);
+  const [count, setCount] = useState(() => startCount ?? 10);
   // Parents add materials for themselves and for children they manage.
   const canAdd = isParentAccount;
   const canPractice = managed === null;

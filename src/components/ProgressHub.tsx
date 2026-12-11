@@ -44,6 +44,11 @@ export type HubSuggestion = {
   onAccept?: () => void;
 };
 
+export type HubTask = DailyTask & {
+  /** Opens the exercise the task asks for; set only for the learner's own tasks. */
+  onOpen?: () => void;
+};
+
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
     <Text
@@ -140,47 +145,88 @@ function WeekStrip({
   );
 }
 
-function Tasks({ tasks }: { tasks: DailyTask[] }) {
+/**
+ * A done task stays a plain row; an open one is a button that starts its
+ * exercise. Both keep the same layout, so the list does not jump.
+ */
+function TaskRow({ task, onOpen }: { task: HubTask; onOpen?: () => void }) {
+  const marker = (
+    <Flex
+      boxSize="22px"
+      borderRadius="full"
+      flexShrink={0}
+      align="center"
+      justify="center"
+      bg={task.done ? 'green.solid' : 'transparent'}
+      color="green.contrast"
+      borderWidth={task.done ? 0 : '2px'}
+      borderColor="border.emphasized"
+      fontSize="xs"
+    >
+      {task.done ? <LuCheck /> : null}
+    </Flex>
+  );
+  const text = (
+    <HStack justify="space-between" gap={2}>
+      <Text
+        fontSize="sm"
+        color={task.done ? 'fg.muted' : 'fg'}
+        textDecoration={task.done ? 'line-through' : 'none'}
+      >
+        {task.label}
+      </Text>
+      <Text
+        fontSize="xs"
+        color="fg.muted"
+        flexShrink={0}
+        fontVariantNumeric="tabular-nums"
+      >
+        {task.progress}/{task.target}
+      </Text>
+    </HStack>
+  );
+  if (task.done || !onOpen) {
+    return (
+      <HStack gap={3}>
+        {marker}
+        <Box flex="1" minW={0}>
+          {text}
+        </Box>
+      </HStack>
+    );
+  }
+  return (
+    <Button
+      variant="ghost"
+      w="full"
+      h="auto"
+      minH="44px"
+      px={2}
+      py={2}
+      gap={3}
+      borderRadius="xl"
+      justifyContent="flex-start"
+      textAlign="left"
+      whiteSpace="normal"
+      aria-label={`Aloita: ${task.label}`}
+      onClick={onOpen}
+    >
+      {marker}
+      <Box flex="1" minW={0}>
+        {text}
+      </Box>
+    </Button>
+  );
+}
+
+function Tasks({ tasks }: { tasks: HubTask[] }) {
   if (tasks.length === 0) return null;
   return (
     <Box>
       <SectionTitle>Päivän tehtävät</SectionTitle>
       <VStack align="stretch" gap={2}>
         {tasks.map(item => (
-          <HStack key={item.id} gap={3}>
-            <Flex
-              boxSize="22px"
-              borderRadius="full"
-              flexShrink={0}
-              align="center"
-              justify="center"
-              bg={item.done ? 'green.solid' : 'transparent'}
-              color="green.contrast"
-              borderWidth={item.done ? 0 : '2px'}
-              borderColor="border.emphasized"
-              fontSize="xs"
-            >
-              {item.done ? <LuCheck /> : null}
-            </Flex>
-            <Box flex="1" minW={0}>
-              <HStack justify="space-between" gap={2}>
-                <Text
-                  fontSize="sm"
-                  color={item.done ? 'fg.muted' : 'fg'}
-                  textDecoration={item.done ? 'line-through' : 'none'}
-                >
-                  {item.label}
-                </Text>
-                <Text
-                  fontSize="xs"
-                  color="fg.muted"
-                  fontVariantNumeric="tabular-nums"
-                >
-                  {item.progress}/{item.target}
-                </Text>
-              </HStack>
-            </Box>
-          </HStack>
+          <TaskRow key={item.id} task={item} onOpen={item.onOpen} />
         ))}
       </VStack>
     </Box>
@@ -344,7 +390,7 @@ export function ProgressHub({
   onReport,
 }: {
   week: { days: WeekDay[]; active: number; goal: number };
-  tasks: DailyTask[];
+  tasks: HubTask[];
   nest: {
     items: NestItem[];
     next: NestItem | null;

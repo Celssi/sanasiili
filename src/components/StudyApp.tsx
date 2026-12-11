@@ -756,6 +756,7 @@ function GameHub({
   levelLocked,
   learnerName,
   onPolish,
+  onTask,
   onLevel,
   onGoal,
   onReport,
@@ -765,6 +766,12 @@ function GameHub({
   levelLocked: boolean;
   learnerName: string | null;
   onPolish?: (kind: 'deck' | 'material', id: string) => void;
+  /**
+   * Opens the exercise a daily task asks for. Given only on the learner's own
+   * lists, so a parent cannot open tasks for a child. The task's own count
+   * comes along, so nothing is guessed a second time.
+   */
+  onTask?: (id: string, target: number) => void;
   onLevel: (level: number) => void;
   onGoal?: (goal: number) => void;
   onReport?: () => void;
@@ -774,6 +781,7 @@ function GameHub({
     isOwn,
     levelLocked,
     onPolish,
+    onTask,
     onLevel,
   });
   if (!game) return null;
@@ -911,7 +919,7 @@ export function StudyApp({ account }: { account: Account }) {
     setOwner,
   } = useFamily(account);
   const learner = useLearnerData(owner);
-  const { decks, progress, error } = learner;
+  const { decks, materials, progress, error } = learner;
   const level = learner.settings.level;
   const [materialStart, setMaterialStart] = useState<string[] | undefined>();
   const [reportOpen, setReportOpen] = useState(false);
@@ -929,6 +937,8 @@ export function StudyApp({ account }: { account: Account }) {
     count: 10,
   });
   const [length, setLength] = useState<SessionLength>({ kind: 'free' });
+  // Question count a material practice was opened for by a daily task.
+  const [materialCount, setMaterialCount] = useState<number | undefined>();
 
   const navigate = (next: View) => {
     setView(next);
@@ -940,6 +950,7 @@ export function StudyApp({ account }: { account: Account }) {
 
   const chooseSection = (next: Section) => {
     setMaterialStart(undefined);
+    setMaterialCount(undefined);
     setSection(next);
   };
 
@@ -949,8 +960,53 @@ export function StudyApp({ account }: { account: Account }) {
       navigate({ kind: 'setup', deckIds: [id] });
     } else {
       setMaterialStart([id]);
+      setMaterialCount(undefined);
       setSection('materials');
       setHomeTick(tick => tick + 1);
+    }
+  };
+
+  /**
+   * Opens the exercise a daily task asks for, with the count the task itself
+   * gives. When the data is missing the task is not listed at all, so a tap
+   * then simply leaves the list as it is.
+   */
+  const openTask = (id: string, target: number) => {
+    if (managed || decks === null || materials === null) return;
+    const deckIds = decks.filter(deck => deck.cards.length > 0).map(d => d.id);
+    const materialIds = materials
+      .filter(item => item.pieces.length > 0)
+      .map(item => item.id);
+
+    if (id === 'review' || id === 'answers' || id === 'fresh') {
+      if (deckIds.length === 0) return;
+      setSection('decks');
+      // A card quiz, so a leftover sentence mode cannot take over the round.
+      setMode('think');
+      setLength({ kind: 'count', count: target });
+      navigate({ kind: 'setup', deckIds });
+      return;
+    }
+    if (id === 'sentences') {
+      if (deckIds.length === 0) return;
+      // Sentence rounds ask exactly the task's words, so they start at once.
+      setSection('decks');
+      navigate({
+        kind: 'apply',
+        deckIds,
+        language: 'mixed',
+        count: target,
+        level,
+      });
+      return;
+    }
+    if (id === 'pieces') {
+      if (materialIds.length === 0) return;
+      setMaterialStart(materialIds);
+      setMaterialCount(target);
+      setSection('materials');
+      setHomeTick(tick => tick + 1);
+      window.scrollTo({ top: 0 });
     }
   };
 
@@ -961,6 +1017,14 @@ export function StudyApp({ account }: { account: Account }) {
       levelLocked={levelLocked}
       learnerName={managed?.name ?? null}
       onPolish={isOwn ? polish : undefined}
+      onTask={
+        isOwn
+          ? (id, target) => {
+              openTask(id, target);
+              window.scrollTo({ top: 0 });
+            }
+          : undefined
+      }
       onLevel={changeLevel}
       onGoal={
         levelLocked ? undefined : weeklyGoal => changeSettings({ weeklyGoal })
@@ -988,6 +1052,7 @@ export function StudyApp({ account }: { account: Account }) {
           setFamilyOpen(false);
           setReportOpen(false);
           setMaterialStart(undefined);
+          setMaterialCount(undefined);
           setHomeTick(tick => tick + 1);
         }}
         onInstall={() => void installPWA()}
@@ -1054,6 +1119,7 @@ export function StudyApp({ account }: { account: Account }) {
                 }
                 materials={learner.materials}
                 startIds={materialStart}
+                startCount={materialCount}
                 levelLocked={levelLocked}
               />
             ) : (

@@ -61,6 +61,7 @@ import type { SentenceLanguage } from '@/lib/application';
 import type {
   Deck,
   DirectionMode,
+  Material,
   ProgressMap,
   SessionLength,
   SetupMode,
@@ -927,6 +928,77 @@ function overlayScreen(input: {
   return null;
 }
 
+type DailyTaskPlan =
+  | { kind: 'skip' }
+  | { kind: 'empty-quiz' }
+  | {
+      kind: 'setup';
+      deckIds: string[];
+      cardIds?: string[];
+      restrictedLabel?: string;
+    }
+  | { kind: 'plain'; deckIds: string[] }
+  | { kind: 'apply'; deckIds: string[]; count: number; level: number }
+  | { kind: 'pieces'; materialIds: string[]; count: number };
+
+/** Decides which round a daily task opens, without touching the screen. */
+function planDailyTask(input: {
+  id: string;
+  target: number;
+  decks: Deck[];
+  materials: Material[];
+  progress: ProgressMap;
+  level: number;
+  now: number;
+}): DailyTaskPlan {
+  const cardPool = input.decks.flatMap(deck =>
+    deck.cards.map(card => ({ ...card, deckId: deck.id }))
+  );
+  const deckIds = [...new Set(cardPool.map(card => card.deckId))];
+  const materialIds = input.materials
+    .filter(item => item.pieces.length > 0)
+    .map(item => item.id);
+
+  if (input.id === 'review' || input.id === 'answers' || input.id === 'fresh') {
+    if (deckIds.length === 0) return { kind: 'skip' };
+    if (input.id === 'review') {
+      const due = [...dueCardIds(cardPool, input.progress, input.now)];
+      if (due.length === 0) return { kind: 'empty-quiz' };
+      return {
+        kind: 'setup',
+        deckIds,
+        cardIds: due,
+        restrictedLabel: 'Kerrattavat sanat',
+      };
+    }
+    if (input.id === 'fresh') {
+      const unseen = [...unseenCardIds(cardPool, input.progress)];
+      if (unseen.length === 0) return { kind: 'empty-quiz' };
+      return {
+        kind: 'setup',
+        deckIds,
+        cardIds: unseen,
+        restrictedLabel: 'Uudet sanat',
+      };
+    }
+    return { kind: 'plain', deckIds };
+  }
+  if (input.id === 'sentences') {
+    if (deckIds.length === 0) return { kind: 'skip' };
+    return {
+      kind: 'apply',
+      deckIds,
+      count: input.target,
+      level: input.level,
+    };
+  }
+  if (input.id === 'pieces') {
+    if (materialIds.length === 0) return { kind: 'skip' };
+    return { kind: 'pieces', materialIds, count: input.target };
+  }
+  return { kind: 'skip' };
+}
+
 export function StudyApp({ account }: { account: Account }) {
   const { signOut } = useAuth();
   const { isInstallable, installPWA } = usePWA();
@@ -1000,71 +1072,55 @@ export function StudyApp({ account }: { account: Account }) {
    */
   const openTask = (id: string, target: number) => {
     if (managed || decks === null || materials === null) return;
-    const now = Date.now();
-    const cardPool = decks.flatMap(deck =>
-      deck.cards.map(card => ({ ...card, deckId: deck.id }))
-    );
-    const cardDecks = new Set(cardPool.map(card => card.deckId));
-    const deckIds = [...cardDecks];
-    const materialIds = materials
-      .filter(item => item.pieces.length > 0)
-      .map(item => item.id);
-
-    if (id === 'review' || id === 'answers' || id === 'fresh') {
-      if (deckIds.length === 0) return;
+    const plan = planDailyTask({
+      id,
+      target,
+      decks,
+      materials,
+      progress,
+      level,
+      now: Date.now(),
+    });
+    if (plan.kind === 'skip') return;
+    if (
+      plan.kind === 'empty-quiz' ||
+      plan.kind === 'setup' ||
+      plan.kind === 'plain'
+    ) {
       // A card quiz, so a leftover sentence mode cannot take over the round.
       setMode('think');
       setLength({ kind: 'count', count: target });
       setSection('decks');
-      if (id === 'review') {
-        const due = [...dueCardIds(cardPool, progress, now)];
-        // Reviewing means the cards that are due, and nothing else.
-        if (due.length === 0) return;
-        navigate({
-          kind: 'setup',
-          deckIds,
-          cardIds: due,
-          restrictedLabel: 'Kerrattavat sanat',
-        });
-        return;
-      }
-      if (id === 'fresh') {
-        const unseen = [...unseenCardIds(cardPool, progress)];
-        // New words only; a card already answered is no longer new.
-        if (unseen.length === 0) return;
-        navigate({
-          kind: 'setup',
-          deckIds,
-          cardIds: unseen,
-          restrictedLabel: 'Uudet sanat',
-        });
-        return;
-      }
-      // Any card will do for an ordinary round of questions.
-      navigate({ kind: 'setup', deckIds });
+      if (plan.kind === 'empty-quiz') return;
+      navigate(
+        plan.kind === 'plain'
+          ? { kind: 'setup', deckIds: plan.deckIds }
+          : {
+              kind: 'setup',
+              deckIds: plan.deckIds,
+              cardIds: plan.cardIds,
+              restrictedLabel: plan.restrictedLabel,
+            }
+      );
       return;
     }
-    if (id === 'sentences') {
-      if (deckIds.length === 0) return;
+    if (plan.kind === 'apply') {
       // Sentence rounds ask exactly the task's words, so they start at once.
       setSection('decks');
       navigate({
         kind: 'apply',
-        deckIds,
+        deckIds: plan.deckIds,
         language: 'mixed',
-        count: target,
-        level,
+        count: plan.count,
+        level: plan.level,
       });
       return;
     }
-    if (id === 'pieces') {
-      if (materialIds.length === 0) return;
-      setMaterialStart(materialIds);
-      setMaterialCount(target);
-      setSection('materials');
-      setHomeTick(tick => tick + 1);
-      window.scrollTo({ top: 0 });
-    }
+    setMaterialStart(plan.materialIds);
+    setMaterialCount(plan.count);
+    setSection('materials');
+    setHomeTick(tick => tick + 1);
+    window.scrollTo({ top: 0 });
   };
 
   const hub = (

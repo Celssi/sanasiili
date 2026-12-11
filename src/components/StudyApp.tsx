@@ -39,6 +39,7 @@ import {
   saveSettings,
 } from '@/lib/firestore';
 import type { Prompt } from '@/lib/scheduling';
+import { dueCardIds, unseenCardIds } from '@/lib/scheduling';
 import { toaster } from '@/components/ui/toaster-instance';
 import { Alert } from '@/components/ui/alert';
 import { DeckEditor } from '@/components/DeckEditor';
@@ -75,6 +76,8 @@ type View =
       deckIds: string[];
       /** Asks only these cards, for a round a daily task opened. */
       cardIds?: string[];
+      /** Names those cards on the setup screen, e.g. "Kerrattavat sanat". */
+      restrictedLabel?: string;
     }
   | {
       kind: 'quiz';
@@ -697,6 +700,7 @@ function PracticeScreens({
         apply={apply}
         level={level}
         levelLocked={levelLocked}
+        restrictedLabel={view.restrictedLabel}
         onDirection={onDirection}
         onMode={onMode}
         onLength={onLength}
@@ -988,22 +992,55 @@ export function StudyApp({ account }: { account: Account }) {
 
   /**
    * Opens the exercise a daily task asks for, with the count the task itself
-   * gives. When the data is missing the task is not listed at all, so a tap
-   * then simply leaves the list as it is.
+   * gives and the cards the task is about: review asks the cards that are due
+   * right now, new-words the ones never answered. Both pools are counted the
+   * same way the task list counts them, so a listed task always opens a round
+   * that can actually advance it. When the data is missing the task is not
+   * listed at all, and a tap then simply leaves the list as it is.
    */
   const openTask = (id: string, target: number) => {
     if (managed || decks === null || materials === null) return;
-    const deckIds = decks.filter(deck => deck.cards.length > 0).map(d => d.id);
+    const now = Date.now();
+    const cardPool = decks.flatMap(deck =>
+      deck.cards.map(card => ({ ...card, deckId: deck.id }))
+    );
+    const cardDecks = new Set(cardPool.map(card => card.deckId));
+    const deckIds = [...cardDecks];
     const materialIds = materials
       .filter(item => item.pieces.length > 0)
       .map(item => item.id);
 
     if (id === 'review' || id === 'answers' || id === 'fresh') {
       if (deckIds.length === 0) return;
-      setSection('decks');
       // A card quiz, so a leftover sentence mode cannot take over the round.
       setMode('think');
       setLength({ kind: 'count', count: target });
+      setSection('decks');
+      if (id === 'review') {
+        const due = [...dueCardIds(cardPool, progress, now)];
+        // Reviewing means the cards that are due, and nothing else.
+        if (due.length === 0) return;
+        navigate({
+          kind: 'setup',
+          deckIds,
+          cardIds: due,
+          restrictedLabel: 'Kerrattavat sanat',
+        });
+        return;
+      }
+      if (id === 'fresh') {
+        const unseen = [...unseenCardIds(cardPool, progress)];
+        // New words only; a card already answered is no longer new.
+        if (unseen.length === 0) return;
+        navigate({
+          kind: 'setup',
+          deckIds,
+          cardIds: unseen,
+          restrictedLabel: 'Uudet sanat',
+        });
+        return;
+      }
+      // Any card will do for an ordinary round of questions.
       navigate({ kind: 'setup', deckIds });
       return;
     }

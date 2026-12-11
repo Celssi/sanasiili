@@ -187,7 +187,10 @@ function TaskRow({ task, onOpen }: { task: HubTask; onOpen?: () => void }) {
   );
   if (task.done || !onOpen) {
     return (
-      <HStack gap={3}>
+      <HStack
+        gap={3}
+        aria-label={task.done ? `Tehtävä valmis: ${task.label}` : undefined}
+      >
         {marker}
         <Box flex="1" minW={0}>
           {text}

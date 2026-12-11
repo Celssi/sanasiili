@@ -344,6 +344,9 @@ export function QuizSetup({
   apply,
   level,
   levelLocked,
+  cardIds,
+  /** Says what the restricted round asks, e.g. "Kerrattavat sanat". */
+  restrictedLabel,
   onDirection,
   onMode,
   onLength,
@@ -360,6 +363,13 @@ export function QuizSetup({
   apply: ApplySettings;
   level: number;
   levelLocked: boolean;
+  /** Asks only these cards; missing means every card of the selected decks. */
+  cardIds?: string[];
+  /**
+   * Names what the restricted round asks, e.g. "Kerrattavat sanat", so the
+   * screen does not count every card of the selected decks.
+   */
+  restrictedLabel?: string;
   onDirection: (direction: DirectionMode) => void;
   onMode: (mode: SetupMode) => void;
   onLength: (length: SessionLength) => void;
@@ -370,8 +380,11 @@ export function QuizSetup({
 }) {
   const selectedIdSet = new Set(selectedIds);
   const selected = decks.filter(deck => selectedIdSet.has(deck.id));
+  const wanted = cardIds?.length ? new Set(cardIds) : null;
   const cards: StudyCard[] = selected.flatMap(deck =>
-    deck.cards.map(card => ({ ...card, deckId: deck.id }))
+    deck.cards
+      .filter(card => !wanted || wanted.has(card.id))
+      .map(card => ({ ...card, deckId: deck.id }))
   );
   const choiceOk = mode !== 'choice' || choiceAvailable(cards, direction);
   const canStart = cards.length > 0 && choiceOk;
@@ -402,7 +415,11 @@ export function QuizSetup({
     <VStack align="stretch" gap={6}>
       <PageHeader
         title="Kysely"
-        subtitle={selectionSummary(selected, cards.length)}
+        subtitle={
+          wanted && restrictedLabel
+            ? `${restrictedLabel} · ${selectionSummary(selected, cards.length)}`
+            : selectionSummary(selected, cards.length)
+        }
         onBack={onCancel}
       />
       <Box>

@@ -39,6 +39,7 @@ import {
   saveSettings,
 } from '@/lib/firestore';
 import type { Prompt } from '@/lib/scheduling';
+import { dueCardIds, unseenCardIds } from '@/lib/scheduling';
 import { toaster } from '@/components/ui/toaster-instance';
 import { Alert } from '@/components/ui/alert';
 import { DeckEditor } from '@/components/DeckEditor';
@@ -70,13 +71,25 @@ type View =
   | { kind: 'list' }
   | { kind: 'edit'; deckId: string | null }
   | { kind: 'stats'; deckId: string }
-  | { kind: 'setup'; deckIds: string[] }
+  | {
+      kind: 'setup';
+      deckIds: string[];
+      /** Asks only these cards, for a round a daily task opened. */
+      cardIds?: string[];
+      /** Names those cards on the setup screen, e.g. "Kerrattavat sanat". */
+      restrictedLabel?: string;
+    }
   | {
       kind: 'quiz';
       deckIds: string[];
       direction: DirectionMode;
       mode: StudyMode;
       length: SessionLength;
+      /**
+       * Asks only these cards, for a round a daily task opened. Missing means
+       * every card of the selected decks.
+       */
+      cardIds?: string[];
     }
   | {
       kind: 'apply';
@@ -84,6 +97,8 @@ type View =
       language: SentenceLanguage;
       count: number;
       level: number;
+      /** Asks only these cards; missing means every card of the decks. */
+      cardIds?: string[];
     };
 
 async function persistDeck(input: {
@@ -685,6 +700,7 @@ function PracticeScreens({
         apply={apply}
         level={level}
         levelLocked={levelLocked}
+        restrictedLabel={view.restrictedLabel}
         onDirection={onDirection}
         onMode={onMode}
         onLength={onLength}
@@ -694,13 +710,20 @@ function PracticeScreens({
         onStart={() =>
           onView(
             mode === 'apply'
-              ? { kind: 'apply', deckIds: view.deckIds, ...apply, level }
+              ? {
+                  kind: 'apply',
+                  deckIds: view.deckIds,
+                  ...apply,
+                  level,
+                  cardIds: view.cardIds,
+                }
               : {
                   kind: 'quiz',
                   deckIds: view.deckIds,
                   direction,
                   mode,
                   length,
+                  cardIds: view.cardIds,
                 }
           )
         }
@@ -734,6 +757,7 @@ function PracticeScreens({
         mode={view.mode}
         length={view.length}
         progress={progress}
+        cardIds={view.cardIds}
         onExit={summary => {
           announceEarlyEnd('Kysely päättyi', summary);
           onView({ kind: 'list' });
@@ -756,6 +780,7 @@ function GameHub({
   levelLocked,
   learnerName,
   onPolish,
+  onTask,
   onLevel,
   onGoal,
   onReport,
@@ -765,6 +790,12 @@ function GameHub({
   levelLocked: boolean;
   learnerName: string | null;
   onPolish?: (kind: 'deck' | 'material', id: string) => void;
+  /**
+   * Opens the exercise a daily task asks for. Given only on the learner's own
+   * lists, so a parent cannot open tasks for a child. The task's own count
+   * comes along, so nothing is guessed a second time.
+   */
+  onTask?: (id: string, target: number) => void;
   onLevel: (level: number) => void;
   onGoal?: (goal: number) => void;
   onReport?: () => void;
@@ -774,6 +805,7 @@ function GameHub({
     isOwn,
     levelLocked,
     onPolish,
+    onTask,
     onLevel,
   });
   if (!game) return null;
@@ -911,7 +943,7 @@ export function StudyApp({ account }: { account: Account }) {
     setOwner,
   } = useFamily(account);
   const learner = useLearnerData(owner);
-  const { decks, progress, error } = learner;
+  const { decks, materials, progress, error } = learner;
   const level = learner.settings.level;
   const [materialStart, setMaterialStart] = useState<string[] | undefined>();
   const [reportOpen, setReportOpen] = useState(false);
@@ -929,6 +961,8 @@ export function StudyApp({ account }: { account: Account }) {
     count: 10,
   });
   const [length, setLength] = useState<SessionLength>({ kind: 'free' });
+  // Question count a material practice was opened for by a daily task.
+  const [materialCount, setMaterialCount] = useState<number | undefined>();
 
   const navigate = (next: View) => {
     setView(next);
@@ -940,6 +974,7 @@ export function StudyApp({ account }: { account: Account }) {
 
   const chooseSection = (next: Section) => {
     setMaterialStart(undefined);
+    setMaterialCount(undefined);
     setSection(next);
   };
 
@@ -949,8 +984,86 @@ export function StudyApp({ account }: { account: Account }) {
       navigate({ kind: 'setup', deckIds: [id] });
     } else {
       setMaterialStart([id]);
+      setMaterialCount(undefined);
       setSection('materials');
       setHomeTick(tick => tick + 1);
+    }
+  };
+
+  /**
+   * Opens the exercise a daily task asks for, with the count the task itself
+   * gives and the cards the task is about: review asks the cards that are due
+   * right now, new-words the ones never answered. Both pools are counted the
+   * same way the task list counts them, so a listed task always opens a round
+   * that can actually advance it. When the data is missing the task is not
+   * listed at all, and a tap then simply leaves the list as it is.
+   */
+  const openTask = (id: string, target: number) => {
+    if (managed || decks === null || materials === null) return;
+    const now = Date.now();
+    const cardPool = decks.flatMap(deck =>
+      deck.cards.map(card => ({ ...card, deckId: deck.id }))
+    );
+    const cardDecks = new Set(cardPool.map(card => card.deckId));
+    const deckIds = [...cardDecks];
+    const materialIds = materials
+      .filter(item => item.pieces.length > 0)
+      .map(item => item.id);
+
+    if (id === 'review' || id === 'answers' || id === 'fresh') {
+      if (deckIds.length === 0) return;
+      // A card quiz, so a leftover sentence mode cannot take over the round.
+      setMode('think');
+      setLength({ kind: 'count', count: target });
+      setSection('decks');
+      if (id === 'review') {
+        const due = [...dueCardIds(cardPool, progress, now)];
+        // Reviewing means the cards that are due, and nothing else.
+        if (due.length === 0) return;
+        navigate({
+          kind: 'setup',
+          deckIds,
+          cardIds: due,
+          restrictedLabel: 'Kerrattavat sanat',
+        });
+        return;
+      }
+      if (id === 'fresh') {
+        const unseen = [...unseenCardIds(cardPool, progress)];
+        // New words only; a card already answered is no longer new.
+        if (unseen.length === 0) return;
+        navigate({
+          kind: 'setup',
+          deckIds,
+          cardIds: unseen,
+          restrictedLabel: 'Uudet sanat',
+        });
+        return;
+      }
+      // Any card will do for an ordinary round of questions.
+      navigate({ kind: 'setup', deckIds });
+      return;
+    }
+    if (id === 'sentences') {
+      if (deckIds.length === 0) return;
+      // Sentence rounds ask exactly the task's words, so they start at once.
+      setSection('decks');
+      navigate({
+        kind: 'apply',
+        deckIds,
+        language: 'mixed',
+        count: target,
+        level,
+      });
+      return;
+    }
+    if (id === 'pieces') {
+      if (materialIds.length === 0) return;
+      setMaterialStart(materialIds);
+      setMaterialCount(target);
+      setSection('materials');
+      setHomeTick(tick => tick + 1);
+      window.scrollTo({ top: 0 });
     }
   };
 
@@ -961,6 +1074,14 @@ export function StudyApp({ account }: { account: Account }) {
       levelLocked={levelLocked}
       learnerName={managed?.name ?? null}
       onPolish={isOwn ? polish : undefined}
+      onTask={
+        isOwn
+          ? (id, target) => {
+              openTask(id, target);
+              window.scrollTo({ top: 0 });
+            }
+          : undefined
+      }
       onLevel={changeLevel}
       onGoal={
         levelLocked ? undefined : weeklyGoal => changeSettings({ weeklyGoal })
@@ -988,6 +1109,7 @@ export function StudyApp({ account }: { account: Account }) {
           setFamilyOpen(false);
           setReportOpen(false);
           setMaterialStart(undefined);
+          setMaterialCount(undefined);
           setHomeTick(tick => tick + 1);
         }}
         onInstall={() => void installPWA()}
@@ -1054,6 +1176,7 @@ export function StudyApp({ account }: { account: Account }) {
                 }
                 materials={learner.materials}
                 startIds={materialStart}
+                startCount={materialCount}
                 levelLocked={levelLocked}
               />
             ) : (

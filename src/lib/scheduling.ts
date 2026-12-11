@@ -76,6 +76,41 @@ export function weightFor(
   return Math.max(1, 5 - stats.streak);
 }
 
+/**
+ * The cards a review round may ask: the ones whose streak has outlived its
+ * hold period, the same way the day's task list counts what is due.
+ */
+export function dueCardIds(
+  cards: { id: string }[],
+  progress: Record<string, CardProgress>,
+  now: number
+): Set<string> {
+  const due = new Set<string>();
+  for (const card of cards) {
+    const state = cardState(progress[card.id], now);
+    if (state === 'due') due.add(card.id);
+  }
+  return due;
+}
+
+/** The cards nobody has ever answered, so a new-words round has a pool. */
+export function unseenCardIds(
+  cards: { id: string }[],
+  progress: Record<string, CardProgress>
+): Set<string> {
+  const unseen = new Set<string>();
+  for (const card of cards) {
+    const stats = progress[card.id];
+    const answered =
+      (stats?.ab.correct ?? 0) +
+      (stats?.ab.incorrect ?? 0) +
+      (stats?.ba.correct ?? 0) +
+      (stats?.ba.incorrect ?? 0);
+    if (answered === 0) unseen.add(card.id);
+  }
+  return unseen;
+}
+
 export function applyResult(
   stats: DirectionStats,
   correct: boolean,

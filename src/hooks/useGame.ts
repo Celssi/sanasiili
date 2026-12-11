@@ -17,7 +17,11 @@ import { SENTENCE_LEVELS } from '@/lib/levels';
 import { saveAchievements } from '@/lib/firestore';
 import { useNow } from '@/hooks/useNow';
 import type { LearnerData } from '@/hooks/useLearnerData';
-import type { HubBadge, HubSuggestion } from '@/components/ProgressHub';
+import type {
+  HubBadge,
+  HubSuggestion,
+  HubTask,
+} from '@/components/ProgressHub';
 
 type ListTotals = {
   id: string;
@@ -58,6 +62,11 @@ export function useGame(input: {
   levelLocked: boolean;
   /** Starts a review of a dulled badge; missing when a parent looks. */
   onPolish?: (kind: 'deck' | 'material', id: string) => void;
+  /**
+   * Opens the exercise a daily task asks for, with the count the task gives.
+   * Missing when a parent looks, so no task becomes a button then.
+   */
+  onTask?: (id: string, target: number) => void;
   onLevel: (level: number) => void;
 }) {
   const { data, isOwn } = input;
@@ -114,17 +123,25 @@ export function useGame(input: {
       : undefined,
   }));
 
+  const tasks: HubTask[] = dailyTasks({
+    today: data.days[dayKey(today)] ?? emptyDay(),
+    dueNow: due,
+    hasCards: lists.some(list => list.kind === 'deck' && list.total > 0),
+    hasMaterials: lists.some(
+      list => list.kind === 'material' && list.total > 0
+    ),
+    dateKey: dayKey(today),
+  }).map(item => ({
+    ...item,
+    onOpen:
+      !item.done && input.onTask
+        ? () => input.onTask?.(item.id, item.target)
+        : undefined,
+  }));
+
   return {
     week: weeklyProgress(data.days, today, data.settings.weeklyGoal),
-    tasks: dailyTasks({
-      today: data.days[dayKey(today)] ?? emptyDay(),
-      dueNow: due,
-      hasCards: lists.some(list => list.kind === 'deck' && list.total > 0),
-      hasMaterials: lists.some(
-        list => list.kind === 'material' && list.total > 0
-      ),
-      dateKey: dayKey(today),
-    }),
+    tasks,
     nest: { ...nestState(bestKnown), bestKnown },
     badges,
     suggestion,

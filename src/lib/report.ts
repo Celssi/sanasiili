@@ -62,6 +62,10 @@ export type WeakItem = {
   source: string;
   incorrect: number;
   answered: number;
+  /** The deck the word belongs to, so it can be opened from the report. */
+  deckId?: string;
+  /** The material the piece belongs to, so it can be opened from the report. */
+  materialId?: string;
 };
 
 /**
@@ -94,6 +98,7 @@ export function weakItems(input: {
         source: deck.name,
         incorrect,
         answered: incorrect + ab.correct + ba.correct,
+        deckId: deck.id,
       });
     }
   }
@@ -108,6 +113,7 @@ export function weakItems(input: {
         source: material.title,
         incorrect: stats.incorrect,
         answered: stats.incorrect + stats.correct,
+        materialId: material.id,
       });
     }
   }

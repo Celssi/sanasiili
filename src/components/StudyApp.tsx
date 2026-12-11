@@ -31,6 +31,7 @@ import { subjectsOf } from '@/lib/subjects';
 import { nameForms, ROLE_LABELS, type NameForms } from '@/lib/family';
 import { subscribeLinks, type Account, type Link } from '@/lib/accounts';
 import { FamilyPage, ParentRequests } from '@/components/FamilyPage';
+import type { WeakItem } from '@/lib/report';
 import {
   deleteDeck,
   recordAnswer,
@@ -904,6 +905,7 @@ function overlayScreen(input: {
   familyOpen: boolean;
   onCloseReport: () => void;
   onCloseFamily: () => void;
+  onOpenReport?: (item: WeakItem) => void;
 }): ReactNode | null {
   if (input.report) {
     return (
@@ -913,6 +915,7 @@ function overlayScreen(input: {
         forms={input.report.forms}
         learner={input.learner}
         onBack={input.onCloseReport}
+        onOpen={input.onOpenReport}
       />
     );
   }
@@ -1017,7 +1020,9 @@ export function StudyApp({ account }: { account: Account }) {
   const learner = useLearnerData(owner);
   const { decks, materials, progress, error } = learner;
   const level = learner.settings.level;
-  const [materialStart, setMaterialStart] = useState<string[] | undefined>();
+  const [materialStart, setMaterialStart] = useState<
+    { ids: string[]; kind: 'setup' | 'stats' } | undefined
+  >();
   const [reportOpen, setReportOpen] = useState(false);
   const cheers = useCheers(account);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -1055,7 +1060,7 @@ export function StudyApp({ account }: { account: Account }) {
       setSection('decks');
       navigate({ kind: 'setup', deckIds: [id] });
     } else {
-      setMaterialStart([id]);
+      setMaterialStart({ ids: [id], kind: 'setup' });
       setMaterialCount(undefined);
       setSection('materials');
       setHomeTick(tick => tick + 1);
@@ -1116,11 +1121,25 @@ export function StudyApp({ account }: { account: Account }) {
       });
       return;
     }
-    setMaterialStart(plan.materialIds);
+    setMaterialStart({ ids: plan.materialIds, kind: 'setup' });
     setMaterialCount(plan.count);
     setSection('materials');
     setHomeTick(tick => tick + 1);
     window.scrollTo({ top: 0 });
+  };
+
+  /** Opens a deck or a material from the weekly report, without a quiz. */
+  const openWeakItem = (item: WeakItem) => {
+    if (item.deckId) {
+      setSection('decks');
+      setReportOpen(false);
+      navigate({ kind: 'stats', deckId: item.deckId });
+    } else if (item.materialId) {
+      setMaterialStart({ ids: [item.materialId], kind: 'stats' });
+      setSection('materials');
+      setReportOpen(false);
+      setHomeTick(tick => tick + 1);
+    }
   };
 
   const hub = (
@@ -1192,6 +1211,7 @@ export function StudyApp({ account }: { account: Account }) {
           familyOpen,
           onCloseReport: () => setReportOpen(false),
           onCloseFamily: () => setFamilyOpen(false),
+          onOpenReport: openWeakItem,
         }) ?? (
           <>
             <FamilyBanner
@@ -1231,7 +1251,8 @@ export function StudyApp({ account }: { account: Account }) {
                   </>
                 }
                 materials={learner.materials}
-                startIds={materialStart}
+                startIds={materialStart?.ids}
+                startKind={materialStart?.kind}
                 startCount={materialCount}
                 levelLocked={levelLocked}
               />

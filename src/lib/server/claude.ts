@@ -1,8 +1,8 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 import type { ApplyGrade, ApplyItem, ApplyWord } from '@/lib/application';
 import { levelById } from '@/lib/levels';
+import { anthropic, fallback } from '@/lib/server/anthropic';
 
 const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
 
@@ -39,10 +39,6 @@ const GradeSchema = z.object({
   suggestion: z.string(),
 });
 
-function client() {
-  return new Anthropic();
-}
-
 /** One sentence per word, in the language asked for each word. */
 export async function makeSentences(
   words: (ApplyWord & { language: 'fi' | 'foreign' })[],
@@ -58,11 +54,10 @@ export async function makeSentences(
       })
     )
     .join('\n');
-  const response = await client().beta.messages.parse({
+  const response = await anthropic().beta.messages.parse({
     model: MODEL,
     max_tokens: 8000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
+    ...fallback,
     system: SENTENCE_SYSTEM,
     output_config: {
       effort: 'low',
@@ -103,11 +98,10 @@ export async function gradeAnswer(
   answer: string,
   levelId: number
 ): Promise<ApplyGrade> {
-  const response = await client().beta.messages.parse({
+  const response = await anthropic().beta.messages.parse({
     model: MODEL,
     max_tokens: 4000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
+    ...fallback,
     system: GRADE_SYSTEM,
     output_config: { effort: 'low', format: betaZodOutputFormat(GradeSchema) },
     messages: [

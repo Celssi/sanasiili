@@ -2,11 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkParents } from './family.ts';
 
-const kid = 'leevi.mukkala@gmail.com';
+const kid = 'child@example.com';
 
 test('checkParents cleans and validates parent addresses', () => {
-  assert.deepEqual(checkParents([' Lauri.Mukkala.fi@gmail.com ', ''], kid), {
-    parents: ['lauri.mukkala.fi@gmail.com'],
+  assert.deepEqual(checkParents([' Parent.One@example.com ', ''], kid), {
+    parents: ['parent.one@example.com'],
   });
   assert.ok('error' in checkParents(['', ''], kid));
   assert.ok('error' in checkParents(['not-an-email'], kid));

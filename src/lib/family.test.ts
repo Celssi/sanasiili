@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { displayName, firstName, nameForms } from './family.ts';
 
 test('names come from Google or the email address', () => {
-  assert.equal(firstName('Leevi Mukkala', 'leevi.mukkala@gmail.com'), 'Leevi');
-  assert.equal(firstName(null, 'lauri.mukkala.fi@gmail.com'), 'Lauri');
-  assert.equal(displayName('henna.ahlqvist@gmail.com'), 'Henna');
+  assert.equal(firstName('Child Example', 'child@example.com'), 'Child');
+  assert.equal(firstName(null, 'parent.one@example.com'), 'Parent');
+  assert.equal(displayName('partner.name@example.com'), 'Partner');
 });
 
 test('Finnish name forms', () => {

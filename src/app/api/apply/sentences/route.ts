@@ -1,15 +1,16 @@
 import { languagesFor, parseSentenceRequest } from '@/lib/application';
-import { registeredUser } from '@/lib/server/auth';
+import {
+  badRequest,
+  registeredUser,
+  unauthorized,
+  upstreamError,
+} from '@/lib/server/auth';
 import { ClaudeUnavailable, makeSentences } from '@/lib/server/claude';
 
 export async function POST(request: Request) {
-  if (!(await registeredUser(request))) {
-    return Response.json({ error: 'Kirjaudu sisään.' }, { status: 401 });
-  }
+  if (!(await registeredUser(request))) return unauthorized();
   const body = parseSentenceRequest(await request.json().catch(() => null));
-  if (!body) {
-    return Response.json({ error: 'Virheellinen pyyntö.' }, { status: 400 });
-  }
+  if (!body) return badRequest();
   const languages = languagesFor(body.words.length, body.language, Math.random);
   try {
     const result = await makeSentences(
@@ -22,10 +23,10 @@ export async function POST(request: Request) {
     if (result.items.length === 0) throw new ClaudeUnavailable('Empty');
     return Response.json(result);
   } catch (error) {
-    console.error('Sentence generation failed', error);
-    return Response.json(
-      { error: 'Lauseiden tekeminen ei onnistunut. Yritä uudelleen.' },
-      { status: 502 }
+    return upstreamError(
+      'Sentence generation failed',
+      error,
+      'Lauseiden tekeminen ei onnistunut. Yritä uudelleen.'
     );
   }
 }

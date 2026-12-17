@@ -1,22 +1,23 @@
 import { parseGradeRequest } from '@/lib/application';
-import { registeredUser } from '@/lib/server/auth';
+import {
+  badRequest,
+  registeredUser,
+  unauthorized,
+  upstreamError,
+} from '@/lib/server/auth';
 import { gradeAnswer } from '@/lib/server/claude';
 
 export async function POST(request: Request) {
-  if (!(await registeredUser(request))) {
-    return Response.json({ error: 'Kirjaudu sisään.' }, { status: 401 });
-  }
+  if (!(await registeredUser(request))) return unauthorized();
   const body = parseGradeRequest(await request.json().catch(() => null));
-  if (!body) {
-    return Response.json({ error: 'Virheellinen pyyntö.' }, { status: 400 });
-  }
+  if (!body) return badRequest();
   try {
     return Response.json(await gradeAnswer(body.item, body.answer, body.level));
   } catch (error) {
-    console.error('Grading failed', error);
-    return Response.json(
-      { error: 'Arviointi ei onnistunut. Yritä uudelleen.' },
-      { status: 502 }
+    return upstreamError(
+      'Grading failed',
+      error,
+      'Arviointi ei onnistunut. Yritä uudelleen.'
     );
   }
 }

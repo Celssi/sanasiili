@@ -1,22 +1,23 @@
 import { parseShortGradeRequest } from '@/lib/materials';
-import { registeredUser } from '@/lib/server/auth';
+import {
+  badRequest,
+  registeredUser,
+  unauthorized,
+  upstreamError,
+} from '@/lib/server/auth';
 import { gradeShortAnswer } from '@/lib/server/materialsClaude';
 
 export async function POST(request: Request) {
-  if (!(await registeredUser(request))) {
-    return Response.json({ error: 'Kirjaudu sisään.' }, { status: 401 });
-  }
+  if (!(await registeredUser(request))) return unauthorized();
   const body = parseShortGradeRequest(await request.json().catch(() => null));
-  if (!body) {
-    return Response.json({ error: 'Virheellinen pyyntö.' }, { status: 400 });
-  }
+  if (!body) return badRequest();
   try {
     return Response.json(await gradeShortAnswer(body));
   } catch (error) {
-    console.error('Short answer grading failed', error);
-    return Response.json(
-      { error: 'Arviointi ei onnistunut. Yritä uudelleen.' },
-      { status: 502 }
+    return upstreamError(
+      'Short answer grading failed',
+      error,
+      'Arviointi ei onnistunut. Yritä uudelleen.'
     );
   }
 }

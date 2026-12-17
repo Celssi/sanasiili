@@ -53,3 +53,22 @@ export async function registeredUser(
     return null;
   }
 }
+
+/** 401 when the caller is not a registered user. */
+export function unauthorized() {
+  return Response.json({ error: 'Kirjaudu sisään.' }, { status: 401 });
+}
+
+/** 400 when the JSON body fails the route's parser. */
+export function badRequest() {
+  return Response.json({ error: 'Virheellinen pyyntö.' }, { status: 400 });
+}
+
+/**
+ * Logs a failed Claude call and returns the route's own 502 message.
+ * Each route keeps its own `label` and Finnish `message`.
+ */
+export function upstreamError(label: string, error: unknown, message: string) {
+  console.error(label, error);
+  return Response.json({ error: message }, { status: 502 });
+}

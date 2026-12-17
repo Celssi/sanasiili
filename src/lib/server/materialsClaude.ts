@@ -1,4 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 import { levelById } from '@/lib/levels';
@@ -13,22 +12,12 @@ import {
   type Question,
 } from '@/lib/materials';
 import type { Piece } from '@/types';
+import { anthropic, fallback } from '@/lib/server/anthropic';
 import { ClaudeUnavailable } from '@/lib/server/claude';
 
 /** Reading textbook photos needs the most careful model. */
 const VISION_MODEL = process.env.CLAUDE_VISION_MODEL || 'claude-opus-5-5';
 const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
-/** Lets the API retry on another model if this one declines. */
-function fallback() {
-  return {
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default' as const,
-  };
-}
-
-function client() {
-  return new Anthropic();
-}
 
 function schoolLevel(levelId: number) {
   const level = levelById(levelId);
@@ -63,10 +52,10 @@ export async function analyzePages(input: {
   title: string;
   level: number;
 }): Promise<{ summary: string; pieces: Omit<Piece, 'id'>[] }> {
-  const response = await client().beta.messages.parse({
+  const response = await anthropic().beta.messages.parse({
     model: VISION_MODEL,
     max_tokens: 16000,
-    ...fallback(),
+    ...fallback,
     system: ANALYZE_SYSTEM,
     output_config: {
       effort: 'medium',
@@ -212,10 +201,10 @@ export async function makeQuestions(input: {
         : { focus: questionFocus(piece.kind, Math.random) }),
     })
   );
-  const response = await client().beta.messages.parse({
+  const response = await anthropic().beta.messages.parse({
     model: MODEL,
     max_tokens: 16000,
-    ...fallback(),
+    ...fallback,
     system: QUESTION_SYSTEM,
     output_config: {
       effort: 'medium',
@@ -266,10 +255,10 @@ export async function gradeShortAnswer(input: {
   subject: string;
   level: number;
 }): Promise<{ correct: boolean; feedback: string }> {
-  const response = await client().beta.messages.parse({
+  const response = await anthropic().beta.messages.parse({
     model: MODEL,
     max_tokens: 4000,
-    ...fallback(),
+    ...fallback,
     system: GRADE_SYSTEM,
     output_config: { effort: 'low', format: betaZodOutputFormat(GradeSchema) },
     messages: [

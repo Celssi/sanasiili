@@ -203,8 +203,32 @@ function SentCheers({ cheers }: { cheers: Cheer[] }) {
   );
 }
 
-function WeakSection({ items }: { items: WeakItem[] }) {
+function WeakSection({
+  items,
+  onOpen,
+}: {
+  items: WeakItem[];
+  /** Opens the deck or material a row belongs to. Missing when it is gone. */
+  onOpen?: (item: WeakItem) => void;
+}) {
   const weak = items;
+  const rowProps = (item: WeakItem) => {
+    const open = onOpen && (item.deckId || item.materialId) ? onOpen : null;
+    return open
+      ? {
+          as: 'button' as const,
+          type: 'button' as const,
+          role: 'button' as const,
+          w: 'full',
+          textAlign: 'left' as const,
+          bg: 'transparent',
+          borderWidth: 0,
+          cursor: 'pointer',
+          _hover: { bg: 'bg.muted' },
+          onClick: () => open(item),
+        }
+      : null;
+  };
   return (
     <Box>
       <SectionTitle>Harjoittelua kaipaavat</SectionTitle>
@@ -217,6 +241,7 @@ function WeakSection({ items }: { items: WeakItem[] }) {
           {weak.map((item, index) => (
             <HStack
               key={item.id}
+              {...rowProps(item)}
               px={{ base: 4, md: 5 }}
               py={3}
               gap={3}
@@ -226,19 +251,28 @@ function WeakSection({ items }: { items: WeakItem[] }) {
               borderColor="border.muted"
             >
               <Box minW={0}>
-                <Text overflowWrap="anywhere">{item.text}</Text>
-                <Text fontSize="xs" color="fg.muted">
+                <Box as="span" display="block" overflowWrap="anywhere">
+                  {item.text}
+                </Box>
+                <Box
+                  as="span"
+                  display="block"
+                  fontSize="xs"
+                  color="fg.muted"
+                  fontWeight="normal"
+                >
                   {item.source}
-                </Text>
+                </Box>
               </Box>
-              <Text
+              <Box
+                as="span"
+                flexShrink={0}
                 fontSize="sm"
                 color="red.fg"
-                flexShrink={0}
                 fontVariantNumeric="tabular-nums"
               >
                 {item.incorrect}/{item.answered} väärin
-              </Text>
+              </Box>
             </HStack>
           ))}
         </Panel>
@@ -287,12 +321,15 @@ export function ChildReport({
   forms,
   learner,
   onBack,
+  onOpen,
 }: {
   account: Account;
   child: { email: string; name: string };
   forms: NameForms;
   learner: LearnerData;
   onBack: () => void;
+  /** Opens the deck or material of a weak row; missing when it is gone. */
+  onOpen?: (item: WeakItem) => void;
 }) {
   const now = useNow(60_000);
   const today = new Date(now);
@@ -371,7 +408,7 @@ export function ChildReport({
         </Panel>
       </Box>
 
-      <WeakSection items={weak} />
+      <WeakSection items={weak} onOpen={onOpen} />
       <LevelSection
         level={learner.settings.level}
         next={game?.suggestion?.next ?? null}

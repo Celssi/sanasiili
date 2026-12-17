@@ -225,6 +225,7 @@ export function MaterialScreens({
   materials,
   startIds,
   startCount,
+  startKind = 'setup',
 }: {
   email: string;
   owner: string;
@@ -241,9 +242,15 @@ export function MaterialScreens({
   startIds?: string[];
   /** Number of questions the setup starts with, when it was opened for a task. */
   startCount?: number;
+  /** Which screen `startIds` opens: practice setup or results. */
+  startKind?: 'setup' | 'stats';
 }) {
   const [view, setView] = useState<MaterialView>(() =>
-    startIds?.length ? { kind: 'setup', ids: startIds } : { kind: 'list' }
+    startIds?.length
+      ? startKind === 'stats'
+        ? { kind: 'stats', id: startIds[0] }
+        : { kind: 'setup', ids: startIds }
+      : { kind: 'list' }
   );
   const [count, setCount] = useState(() => startCount ?? 10);
   // Parents add materials for themselves and for children they manage.

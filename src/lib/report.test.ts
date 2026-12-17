@@ -89,6 +89,10 @@ test('weakItems lists the most missed unknown items', () => {
   );
   assert.equal(items[0]?.text, 'rain = sade');
   assert.equal(items[0]?.incorrect, 4);
+  assert.equal(items[0]?.deckId, 'd');
+  assert.equal(items[0]?.materialId, undefined);
+  assert.equal(items[1]?.materialId, 'm');
+  assert.equal(items[1]?.deckId, undefined);
 });
 
 test('shortDate formats Finnish dates', () => {

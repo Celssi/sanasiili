@@ -1,13 +1,9 @@
-import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 import type { ApplyGrade, ApplyItem, ApplyWord } from '@/lib/application';
 import { levelById } from '@/lib/levels';
-import { anthropic, fallback } from '@/lib/server/anthropic';
+import { generateJson, GeminiUnavailable } from '@/lib/server/gemini';
 
-const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
-
-/** Thrown when Claude declines or returns something unusable. */
-export class ClaudeUnavailable extends Error {}
+export { GeminiUnavailable };
 
 const SENTENCE_SYSTEM = `Teet kielenopiskelijalle käännöslauseita sanakortista. Opiskelija on suomalainen koululainen.
 Jokaisessa kortissa on sanapari: toinen puoli on suomea ja toinen opiskeltavaa vierasta kieltä (yleensä englantia). Päättele itse, kumpi puoli on kumpaa.
@@ -54,26 +50,13 @@ export async function makeSentences(
       })
     )
     .join('\n');
-  const response = await anthropic().beta.messages.parse({
-    model: MODEL,
-    max_tokens: 8000,
-    ...fallback,
+  const parsed = await generateJson({
     system: SENTENCE_SYSTEM,
-    output_config: {
-      effort: 'low',
-      format: betaZodOutputFormat(SentencesSchema),
-    },
-    messages: [
-      {
-        role: 'user',
-        content: `Taso: ${levelById(levelId).label} (${levelById(levelId).school}). ${levelById(levelId).sentences}\n\nKortit, yksi riviä kohden:\n${list}\n\nPalauta vieraan kielen nimi translatiivissa (esim. englanniksi) sekä jokaiselle kortille sen cardId, lause ja käännös.`,
-      },
-    ],
+    schema: SentencesSchema,
+    thinking: 'LOW',
+    maxOutputTokens: 8000,
+    contents: `Taso: ${levelById(levelId).label} (${levelById(levelId).school}). ${levelById(levelId).sentences}\n\nKortit, yksi riviä kohden:\n${list}\n\nPalauta vieraan kielen nimi translatiivissa (esim. englanniksi) sekä jokaiselle kortille sen cardId, lause ja käännös.`,
   });
-  const parsed = response.parsed_output;
-  if (response.stop_reason === 'refusal' || !parsed) {
-    throw new ClaudeUnavailable('No sentences');
-  }
   const byId = new Map(parsed.items.map(item => [item.cardId, item]));
   const items = words.flatMap(word => {
     const item = byId.get(word.cardId);
@@ -98,29 +81,19 @@ export async function gradeAnswer(
   answer: string,
   levelId: number
 ): Promise<ApplyGrade> {
-  const response = await anthropic().beta.messages.parse({
-    model: MODEL,
-    max_tokens: 4000,
-    ...fallback,
+  const parsed = await generateJson({
     system: GRADE_SYSTEM,
-    output_config: { effort: 'low', format: betaZodOutputFormat(GradeSchema) },
-    messages: [
-      {
-        role: 'user',
-        content: [
-          `Taso: ${levelById(levelId).label} (${levelById(levelId).school}). ${levelById(levelId).grading}`,
-          `Kortin sanapari: ${item.a} = ${item.b}`,
-          `Käännettävä lause: ${item.sentence}`,
-          `Mallikäännös: ${item.reference}`,
-          `Opiskelijan käännös: ${answer}`,
-        ].join('\n'),
-      },
-    ],
+    schema: GradeSchema,
+    thinking: 'LOW',
+    maxOutputTokens: 4000,
+    contents: [
+      `Taso: ${levelById(levelId).label} (${levelById(levelId).school}). ${levelById(levelId).grading}`,
+      `Kortin sanapari: ${item.a} = ${item.b}`,
+      `Käännettävä lause: ${item.sentence}`,
+      `Mallikäännös: ${item.reference}`,
+      `Opiskelijan käännös: ${answer}`,
+    ].join('\n'),
   });
-  const parsed = response.parsed_output;
-  if (response.stop_reason === 'refusal' || !parsed) {
-    throw new ClaudeUnavailable('No grade');
-  }
   return {
     correct: parsed.correct,
     feedback: parsed.feedback.trim(),

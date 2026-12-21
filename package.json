@@ -17,10 +17,10 @@
     "doctor": "react-doctor"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.8.0",
     "@chakra-ui/react": "^3.38.0",
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
+    "@google/genai": "^2.32.0",
     "firebase": "^13.2.0",
     "firebase-admin": "^14.5.1",
     "next": "16.4.6",

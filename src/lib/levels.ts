@@ -1,6 +1,6 @@
 /**
  * Sentence levels follow Finnish school years for a language started in
- * first grade, with the matching CEFR level for Claude.
+ * first grade, with the matching CEFR level for Gemini.
  */
 export type SentenceLevel = {
   id: number;
@@ -8,9 +8,9 @@ export type SentenceLevel = {
   school: string;
   /** What the learner sees in the picker. */
   hint: string;
-  /** What Claude is told about the sentences. */
+  /** What Gemini is told about the sentences. */
   sentences: string;
-  /** How strictly Claude grades. */
+  /** How strictly Gemini grades. */
   grading: string;
 };
 

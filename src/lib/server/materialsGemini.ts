@@ -1,4 +1,3 @@
-import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 import { levelById } from '@/lib/levels';
 import {
@@ -12,12 +11,11 @@ import {
   type Question,
 } from '@/lib/materials';
 import type { Piece } from '@/types';
-import { anthropic, fallback } from '@/lib/server/anthropic';
-import { ClaudeUnavailable } from '@/lib/server/claude';
-
-/** Reading textbook photos needs the most careful model. */
-const VISION_MODEL = process.env.CLAUDE_VISION_MODEL || 'claude-opus-5-5';
-const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
+import {
+  GEMINI_VISION_MODEL,
+  generateJson,
+  GeminiUnavailable,
+} from '@/lib/server/gemini';
 
 function schoolLevel(levelId: number) {
   const level = levelById(levelId);
@@ -52,39 +50,26 @@ export async function analyzePages(input: {
   title: string;
   level: number;
 }): Promise<{ summary: string; pieces: Omit<Piece, 'id'>[] }> {
-  const response = await anthropic().beta.messages.parse({
-    model: VISION_MODEL,
-    max_tokens: 16000,
-    ...fallback,
+  const parsed = await generateJson({
+    model: GEMINI_VISION_MODEL,
     system: ANALYZE_SYSTEM,
-    output_config: {
-      effort: 'medium',
-      format: betaZodOutputFormat(AnalysisSchema),
-    },
-    messages: [
+    schema: AnalysisSchema,
+    thinking: 'HIGH',
+    maxOutputTokens: 16000,
+    contents: [
       {
         role: 'user',
-        content: [
+        parts: [
           ...input.images.map(image => ({
-            type: 'image' as const,
-            source: {
-              type: 'base64' as const,
-              media_type: image.mediaType,
-              data: image.data,
-            },
+            inlineData: { mimeType: image.mediaType, data: image.data },
           })),
           {
-            type: 'text' as const,
             text: `Oppiaine: ${input.subject}\nAihe: ${input.title}\nOppilaan taso: ${schoolLevel(input.level)}\n\nTee yllä olevista sivuista tiivistelmä ja tietopalat.`,
           },
         ],
       },
     ],
   });
-  const parsed = response.parsed_output;
-  if (response.stop_reason === 'refusal' || !parsed) {
-    throw new ClaudeUnavailable('No analysis');
-  }
   return {
     summary: parsed.summary.trim(),
     pieces: parsed.pieces
@@ -127,7 +112,7 @@ const QuestionSchema = z.object({
 
 type RawQuestion = z.infer<typeof QuestionSchema>['questions'][number];
 
-/** Turns Claude's flat answer into a checked question, or null if unusable. */
+/** Turns Gemini's flat answer into a checked question, or null if unusable. */
 export function toQuestion(raw: RawQuestion): Question | null {
   const prompt = raw.prompt.trim();
   const explanation = raw.explanation.trim();
@@ -167,7 +152,7 @@ export function toQuestion(raw: RawQuestion): Question | null {
           }
         : null;
     case 'number': {
-      // The server recomputes the answer; a mismatch means Claude slipped.
+      // The server recomputes the answer; a mismatch means the model slipped.
       const computed = evaluateExpression(raw.expression);
       if (computed === null || !numbersMatch(computed, raw.numberAnswer)) {
         return null;
@@ -201,26 +186,13 @@ export async function makeQuestions(input: {
         : { focus: questionFocus(piece.kind, Math.random) }),
     })
   );
-  const response = await anthropic().beta.messages.parse({
-    model: MODEL,
-    max_tokens: 16000,
-    ...fallback,
+  const parsed = await generateJson({
     system: QUESTION_SYSTEM,
-    output_config: {
-      effort: 'medium',
-      format: betaZodOutputFormat(QuestionSchema),
-    },
-    messages: [
-      {
-        role: 'user',
-        content: `Oppiaine: ${input.subject}\nOppilaan taso: ${schoolLevel(input.level)}\n\nTietopalat ja pyydetty kysymystyyppi, yksi riviä kohden:\n${lines.join('\n')}`,
-      },
-    ],
+    schema: QuestionSchema,
+    thinking: 'MEDIUM',
+    maxOutputTokens: 16000,
+    contents: `Oppiaine: ${input.subject}\nOppilaan taso: ${schoolLevel(input.level)}\n\nTietopalat ja pyydetty kysymystyyppi, yksi riviä kohden:\n${lines.join('\n')}`,
   });
-  const parsed = response.parsed_output;
-  if (response.stop_reason === 'refusal' || !parsed) {
-    throw new ClaudeUnavailable('No questions');
-  }
   const known = new Set(input.pieces.map(piece => piece.id));
   const seen = new Set<string>();
   return parsed.questions.flatMap(raw => {
@@ -255,29 +227,21 @@ export async function gradeShortAnswer(input: {
   subject: string;
   level: number;
 }): Promise<{ correct: boolean; feedback: string }> {
-  const response = await anthropic().beta.messages.parse({
-    model: MODEL,
-    max_tokens: 4000,
-    ...fallback,
+  const parsed = await generateJson({
     system: GRADE_SYSTEM,
-    output_config: { effort: 'low', format: betaZodOutputFormat(GradeSchema) },
-    messages: [
-      {
-        role: 'user',
-        content: [
-          `Oppiaine: ${input.subject}`,
-          `Oppilaan taso: ${schoolLevel(input.level)}`,
-          `Tietopala: ${input.piece}`,
-          `Kysymys: ${input.prompt}`,
-          `Mallivastaus: ${input.reference}`,
-          `Oppilaan vastaus: ${input.answer}`,
-        ].join('\n'),
-      },
-    ],
+    schema: GradeSchema,
+    thinking: 'LOW',
+    maxOutputTokens: 4000,
+    contents: [
+      `Oppiaine: ${input.subject}`,
+      `Oppilaan taso: ${schoolLevel(input.level)}`,
+      `Tietopala: ${input.piece}`,
+      `Kysymys: ${input.prompt}`,
+      `Mallivastaus: ${input.reference}`,
+      `Oppilaan vastaus: ${input.answer}`,
+    ].join('\n'),
   });
-  const parsed = response.parsed_output;
-  if (response.stop_reason === 'refusal' || !parsed) {
-    throw new ClaudeUnavailable('No grade');
-  }
   return { correct: parsed.correct, feedback: parsed.feedback.trim() };
 }
+
+export { GeminiUnavailable };

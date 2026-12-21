@@ -10,7 +10,7 @@ export const MAX_ANSWER_LENGTH = 400;
 
 export type ApplyWord = { cardId: string; a: string; b: string };
 
-/** One sentence to translate, made by Claude from a card. */
+/** One sentence to translate, made by Gemini from a card. */
 export type ApplyItem = {
   cardId: string;
   /** Language the sentence is shown in. */

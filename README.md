@@ -1,6 +1,6 @@
 # Sanasiili
 
-Omat sanalistat, oppikirja-aineistot ja henkilökohtainen kertaus. Claude tekee lauseharjoitukset ja aineistojen kysymykset.
+Omat sanalistat, oppikirja-aineistot ja henkilökohtainen kertaus. Gemini tekee lauseharjoitukset ja aineistojen kysymykset.
 
 ## Käyttäjät ja oikeudet
 
@@ -8,7 +8,7 @@ Omat sanalistat, oppikirja-aineistot ja henkilökohtainen kertaus. Claude tekee 
 - Kuka tahansa voi kirjautua Google-tilillä. Ensimmäisellä kerralla valitaan rooli: vanhempi tai lapsi (`sanasiiliAccounts/{email}`).
 - Lapsi antaa enintään kaksi vanhemman sähköpostia. Linkki (`sanasiiliLinks/{lapsi}__{vanhempi}`) on voimassa vasta, kun vanhempi on hyväksynyt sen omalla tilillään.
 - Hyväksytty vanhempi voi lisätä, muokata ja poistaa lapsen listoja ja aineistoja sekä katsoa tuloksia. Vanhempi ei vastaa kyselyihin lapsen puolesta.
-- Vain vanhemmat voivat lisätä aineistoja. Oikeudet tarkistetaan `firestore.rules`-tiedostossa ja Claude-reiteillä.
+- Vain vanhemmat voivat lisätä aineistoja. Oikeudet tarkistetaan `firestore.rules`-tiedostossa ja Gemini-reiteillä.
 
 ## Kehitys
 
@@ -18,7 +18,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Firebase-avaimet tulevat projektista `sanasiili-celssi`. Claude-avain on `.env`-tiedoston `ANTHROPIC_API_KEY`.
+Firebase-avaimet tulevat projektista `sanasiili-celssi`. Gemini käyttää Vertex AI:ta ja paikallisesti application default -tunnuksia.
 
 ## Julkaisu
 

@@ -15,7 +15,7 @@ export type Deck = {
 export type Direction = 'ab' | 'ba';
 export type DirectionMode = 'ab' | 'ba' | 'mixed';
 export type StudyMode = 'type' | 'think' | 'choice';
-/** Quiz modes plus the sentence mode that Claude runs. */
+/** Quiz modes plus the sentence mode that Gemini runs. */
 export type SetupMode = StudyMode | 'apply';
 
 export type DirectionStats = {

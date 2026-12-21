@@ -137,7 +137,7 @@ function PhotoPicker({
             colorPalette="orange"
             borderRadius="full"
             loading={busy}
-            loadingText="Claude lukee sivuja"
+            loadingText="Gemini lukee sivuja"
             onClick={onAnalyze}
           >
             <LuSparkles />
@@ -277,7 +277,7 @@ export function MaterialEditor({
     const title = draft.title.trim();
     if (!subject || !title) {
       setError(
-        'Anna ensin oppiaine ja nimi, niin Claude osaa lukea sivut oikein.'
+        'Anna ensin oppiaine ja nimi, niin Gemini osaa lukea sivut oikein.'
       );
       return;
     }
@@ -471,7 +471,7 @@ export function MaterialEditor({
           </Panel>
         ) : (
           <Text fontSize="sm" color="fg.muted">
-            Tietopalat näkyvät tässä, kun Claude on lukenut sivut.
+            Tietopalat näkyvät tässä, kun Gemini on lukenut sivut.
           </Text>
         )}
       </Box>

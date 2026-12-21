@@ -125,7 +125,7 @@ function EmptyMaterials({
         <Text fontWeight="semibold">Ei vielä aineistoja</Text>
         <Text color="fg.muted" maxW="md">
           {canAdd
-            ? 'Ota kuvia oppikirjan sivuista, niin Claude tekee niistä harjoiteltavia tietopaloja. Kysymykset vaihtuvat joka kerta.'
+            ? 'Ota kuvia oppikirjan sivuista, niin Gemini tekee niistä harjoiteltavia tietopaloja. Kysymykset vaihtuvat joka kerta.'
             : 'Vanhempasi voi lisätä tänne aineistoja oppikirjan sivuista, esimerkiksi ympäristöopista tai matematiikasta.'}
         </Text>
         {canAdd ? (

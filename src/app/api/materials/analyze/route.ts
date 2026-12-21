@@ -5,9 +5,9 @@ import {
   unauthorized,
   upstreamError,
 } from '@/lib/server/auth';
-import { analyzePages } from '@/lib/server/materialsClaude';
+import { analyzePages } from '@/lib/server/materialsGemini';
 
-// Reading several pages with Opus can take a while.
+// Reading several textbook pages can take a while.
 export const maxDuration = 300;
 
 export async function POST(request: Request) {

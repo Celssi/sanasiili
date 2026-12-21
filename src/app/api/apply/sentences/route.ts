@@ -5,7 +5,7 @@ import {
   unauthorized,
   upstreamError,
 } from '@/lib/server/auth';
-import { ClaudeUnavailable, makeSentences } from '@/lib/server/claude';
+import { GeminiUnavailable, makeSentences } from '@/lib/server/sentences';
 
 export async function POST(request: Request) {
   if (!(await registeredUser(request))) return unauthorized();
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
       })),
       body.level
     );
-    if (result.items.length === 0) throw new ClaudeUnavailable('Empty');
+    if (result.items.length === 0) throw new GeminiUnavailable('Empty');
     return Response.json(result);
   } catch (error) {
     return upstreamError(

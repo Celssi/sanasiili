@@ -231,7 +231,7 @@ export function questionFocus(kind: PieceKind, rng: () => number): string {
   );
 }
 
-/** Moves the right option to a random place, as Claude tends to put it first. */
+/** Moves the right option to a random place, as the model tends to put it first. */
 export function shuffleChoice(
   question: Extract<Question, { type: 'choice' }>,
   rng: () => number
@@ -252,7 +252,7 @@ export function shuffleChoice(
   };
 }
 
-/** Everyday settings handed to Claude at random so rounds feel different. */
+/** Everyday settings handed to Gemini at random so rounds feel different. */
 export const QUESTION_THEMES = [
   'koulu',
   'kotona keittiössä',

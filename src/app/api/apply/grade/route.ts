@@ -5,7 +5,7 @@ import {
   unauthorized,
   upstreamError,
 } from '@/lib/server/auth';
-import { gradeAnswer } from '@/lib/server/claude';
+import { gradeAnswer } from '@/lib/server/sentences';
 
 export async function POST(request: Request) {
   if (!(await registeredUser(request))) return unauthorized();

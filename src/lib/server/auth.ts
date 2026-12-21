@@ -34,7 +34,7 @@ async function accountRole(
 }
 
 /**
- * The signed-in, registered user behind the request, or null. Claude routes
+ * The signed-in, registered user behind the request, or null. Gemini routes
  * use this so only people with a Sanasiili account can spend API credits.
  */
 export async function registeredUser(
@@ -65,7 +65,7 @@ export function badRequest() {
 }
 
 /**
- * Logs a failed Claude call and returns the route's own 502 message.
+ * Logs a failed Gemini call and returns the route's own 502 message.
  * Each route keeps its own `label` and Finnish `message`.
  */
 export function upstreamError(label: string, error: unknown, message: string) {

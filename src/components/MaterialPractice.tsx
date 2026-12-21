@@ -339,7 +339,7 @@ function TextInput({
           borderRadius="full"
           minH="52px"
           loading={busy}
-          loadingText="Claude arvioi"
+          loadingText="Gemini arvioi"
           disabled={!draft.trim()}
         >
           Tarkista
@@ -409,7 +409,7 @@ function LoadingOrError({
         <Panel px={6} py={12} textAlign="center">
           <VStack gap={3}>
             <Spinner color="orange.solid" size="lg" />
-            <Text fontWeight="semibold">Claude keksii kysymyksiä</Text>
+            <Text fontWeight="semibold">Gemini keksii kysymyksiä</Text>
             <Text color="fg.muted" fontSize="sm">
               {pieceCount} kysymystä tasolla {levelById(level).label}.
             </Text>
@@ -498,7 +498,7 @@ type Load =
   | { state: 'error'; message: string }
   | { state: 'ready'; questions: Question[] };
 
-/** Asks Claude for questions, one request per subject, then mixes them. */
+/** Asks Gemini for questions, one request per subject, then mixes them. */
 async function loadQuestions(
   pieces: PieceInfo[],
   level: number

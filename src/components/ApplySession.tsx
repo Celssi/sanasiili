@@ -74,7 +74,7 @@ function LoadingSentences({ count }: { count: number }) {
     <Panel px={6} py={12} textAlign="center">
       <VStack gap={3}>
         <Spinner color="orange.solid" size="lg" />
-        <Text fontWeight="semibold">Claude kirjoittaa lauseita</Text>
+        <Text fontWeight="semibold">Gemini kirjoittaa lauseita</Text>
         <Text color="fg.muted" fontSize="sm">
           {count} sanaa, tämä vie hetken.
         </Text>
@@ -387,7 +387,7 @@ function ApplyRound({
             minH="56px"
             fontSize="md"
             loading={grading}
-            loadingText="Claude arvioi"
+            loadingText="Gemini arvioi"
             disabled={!draft.trim()}
           >
             Tarkista

@@ -210,7 +210,7 @@ const MODES: {
   {
     id: 'apply',
     label: 'Lauseet',
-    hint: 'Claude tekee sanoista lauseita, jotka käännät.',
+    hint: 'Gemini tekee sanoista lauseita, jotka käännät.',
     icon: <LuSparkles />,
   },
 ];

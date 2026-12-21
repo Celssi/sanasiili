@@ -18,11 +18,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Anyone can sign in with Google and registers as parent or child (`sanasiiliAccounts/{email}`). A child names up to two parents; each link (`sanasiiliLinks/{child}__{parent}`) counts only after that parent approves it. `firestore.rules` grants parents access through approved links.
 - Learner settings (sentence level) in `sanasiiliSettings/{email}`; the learner and their parents may edit them.
 - Study materials in `sanasiiliMaterials` (owner, subject, title, summary, pieces). Only parents create, edit or delete them. Piece progress shares `sanasiiliProgress/{email}/cards` (direction `ab`).
-- Materials: pages are read with `claude-opus-5-5` (`/api/materials/analyze`); questions and grading use `claude-sonnet-5-5`. Photos are never stored, only the text.
-- Claude routes accept only registered accounts (`registeredUser` in `src/lib/server/auth.ts`); page analysis needs the parent role.
+- Materials: pages are read with `gemini-4-argon` (`/api/materials/analyze`); questions and grading use the same model. Photos are never stored, only the text.
+- Gemini routes accept only registered accounts (`registeredUser` in `src/lib/server/auth.ts`); page analysis needs the parent role.
 - Game layer: day counters in `sanasiiliActivity/{email}/days/{YYYY-MM-DD}` and records (best known count, badges) in `sanasiiliActivity/{email}`; only the learner writes them. Logic lives in `src/lib/gamification.ts`. No leaderboards, currencies or streak-loss messages.
 - Parents see a weekly report per child (`ChildReport`) and send cheers (`sanasiiliCheers`, only to approved children; the child may only mark them read).
-- Sentence mode calls Claude (`claude-sonnet-5-5`) from `src/app/api/apply/*`. Production uses the `AUTO_DM_ANTHROPIC_API_KEY` secret, shared with Pelikaveri.
+- Sentence mode calls Gemini (`gemini-4-argon`) from `src/app/api/apply/*`. Vertex AI uses the Cloud Run service account in project `celssi`, location `eu`.
 - Do not commit or push unless the user explicitly asks.
 - Never commit secrets, `.env`, or credentials.
 - After React/UI changes: run `npm run doctor`.

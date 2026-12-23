@@ -6,6 +6,10 @@ import {
   upstreamError,
 } from '@/lib/server/auth';
 import { analyzePages } from '@/lib/server/materialsGemini';
+import {
+  consumeAnalyzeSlot,
+  DailyAnalyzeQuotaExceededError,
+} from '@/lib/server/geminiQuota';
 
 // Reading several textbook pages can take a while.
 export const maxDuration = 300;
@@ -22,6 +26,7 @@ export async function POST(request: Request) {
   const body = parseAnalyzeRequest(await request.json().catch(() => null));
   if (!body) return badRequest();
   try {
+    await consumeAnalyzeSlot(user.email);
     const result = await analyzePages(body);
     if (result.pieces.length === 0) {
       return Response.json(
@@ -33,6 +38,9 @@ export async function POST(request: Request) {
     }
     return Response.json(result);
   } catch (error) {
+    if (error instanceof DailyAnalyzeQuotaExceededError) {
+      return Response.json({ error: error.message }, { status: 429 });
+    }
     return upstreamError(
       'Page analysis failed',
       error,

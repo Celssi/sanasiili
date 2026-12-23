@@ -58,6 +58,7 @@ service cloud.firestore {
       allow update: if isAuthenticated() && me() == email
         && validAccount(request.resource.data, email)
         && request.resource.data.role == resource.data.role;
+      allow delete: if isAuthenticated() && me() == email;
     }
 
     // A child's request to a parent, id `child__parent`. Only the named
@@ -116,12 +117,14 @@ service cloud.firestore {
       allow create: if isParent() && canManage(request.resource.data.owner);
       allow update: if isParent() && canManage(resource.data.owner)
         && request.resource.data.owner == resource.data.owner;
-      allow delete: if isParent() && canManage(resource.data.owner);
+      allow delete: if canManage(resource.data.owner)
+        && (isParent() || me() == resource.data.owner);
     }
 
     // Learner settings such as the sentence level. Parents may adjust them.
     match /sanasiiliSettings/{email} {
       allow read: if canManage(email);
+      allow delete: if isAuthenticated() && me() == email;
       allow write: if canManage(email)
         && request.resource.data.keys().hasOnly(['sentenceLevel', 'weeklyGoal', 'updatedAt', 'updatedBy'])
         && request.resource.data.get('sentenceLevel', 1) is int

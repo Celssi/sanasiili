@@ -261,8 +261,6 @@ export function MaterialScreens({
     setView(next);
     window.scrollTo({ top: 0 });
   };
-  const toList = () => navigate({ kind: 'list' });
-
   if (materials === null) {
     return (
       <VStack align="stretch">

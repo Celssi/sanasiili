@@ -11,6 +11,7 @@ import {
   VStack,
 } from '@chakra-ui/react';
 import { FcGoogle } from 'react-icons/fc';
+import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { toaster } from '@/components/ui/toaster-instance';
 import { Alert } from '@/components/ui/alert';
@@ -100,6 +101,13 @@ export default function LoginPage() {
           </Button>
           <Text fontSize="sm" color="fg.muted" textAlign="center">
             Ensimmäisellä kerralla valitset, oletko vanhempi vai lapsi.
+          </Text>
+          <Text fontSize="sm" color="fg.muted" textAlign="center">
+            <Link href="/ohje">Ohje</Link>
+            {' · '}
+            <Link href="/tietosuoja">Tietosuoja</Link>
+            {' · '}
+            <Link href="/ehdot">Käyttöehdot</Link>
           </Text>
         </VStack>
       </Container>

@@ -126,7 +126,7 @@ function EmptyMaterials({
         <Text color="fg.muted" maxW="md">
           {canAdd
             ? 'Ota kuvia oppikirjan sivuista, niin Gemini tekee niistä harjoiteltavia tietopaloja. Kysymykset vaihtuvat joka kerta.'
-            : 'Vanhempasi voi lisätä tänne aineistoja oppikirjan sivuista, esimerkiksi ympäristöopista tai matematiikasta.'}
+            : 'Pyydä vanhempaa lisäämään aineisto. Hän kirjautuu omalla tilillään, hyväksyy sinut ja kuvaa oppikirjan sivut. Sillä välin voit kerrata sanalistoja.'}
         </Text>
         {canAdd ? (
           <Button colorPalette="orange" borderRadius="full" onClick={onCreate}>

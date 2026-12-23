@@ -25,7 +25,6 @@ import type {
   Material,
   Piece,
   Card,
-  CardProgress,
   Deck,
   Direction,
   DirectionStats,

@@ -9,6 +9,7 @@ Omat sanalistat, oppikirja-aineistot ja henkilökohtainen kertaus. Gemini tekee 
 - Lapsi antaa enintään kaksi vanhemman sähköpostia. Linkki (`sanasiiliLinks/{lapsi}__{vanhempi}`) on voimassa vasta, kun vanhempi on hyväksynyt sen omalla tilillään.
 - Hyväksytty vanhempi voi lisätä, muokata ja poistaa lapsen listoja ja aineistoja sekä katsoa tuloksia. Vanhempi ei vastaa kyselyihin lapsen puolesta.
 - Vain vanhemmat voivat lisätä aineistoja. Oikeudet tarkistetaan `firestore.rules`-tiedostossa ja Gemini-reiteillä.
+- Tili-sivulta käyttäjä voi viedä omat tietonsa JSON-tiedostona ja poistaa tilinsä. Tietosuoja, käyttöehdot ja ohje ovat sivuilla `/tietosuoja`, `/ehdot` ja `/ohje`.
 
 ## Kehitys
 

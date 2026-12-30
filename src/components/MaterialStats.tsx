@@ -2,13 +2,7 @@
 
 import { Badge, Box, Button, HStack, SimpleGrid, Text } from '@chakra-ui/react';
 import { LuPlay } from 'react-icons/lu';
-import {
-  KIND_LABELS,
-  materialTotals,
-  pieceState,
-  pieceStats,
-  type PieceState,
-} from '@/lib/materials';
+import { KIND_LABELS, materialTotals, pieceState, pieceStats, type PieceState } from '@/lib/materials';
 import { accuracyPercent, weightFor } from '@/lib/scheduling';
 import { useNow } from '@/hooks/useNow';
 import { PageHeader, Panel, StatTile } from '@/components/ui/layout';
@@ -38,9 +32,7 @@ export function MaterialStats({
   const totals = materialTotals(material.pieces, progress, now);
   const percent = accuracyPercent(totals.correct, totals.incorrect);
   const rows = [...material.pieces].sort(
-    (left, right) =>
-      weightFor(progress[right.id]?.ab, now) -
-      weightFor(progress[left.id]?.ab, now)
+    (left, right) => weightFor(progress[right.id]?.ab, now) - weightFor(progress[left.id]?.ab, now),
   );
   return (
     <Box>
@@ -52,13 +44,13 @@ export function MaterialStats({
             : 'Harjoittelua kaipaavat ylimpänä.'
         }
         onBack={onBack}
-        backLabel="Aineistot"
+        backLabel='Aineistot'
         actions={
           onPractice ? (
             <Button
-              colorPalette="orange"
-              borderRadius="full"
-              minH="44px"
+              colorPalette='orange'
+              borderRadius='full'
+              minH='44px'
               w={{ base: 'full', sm: 'auto' }}
               onClick={onPractice}
             >
@@ -69,28 +61,24 @@ export function MaterialStats({
         }
       />
       {material.summary ? (
-        <Text color="fg.muted" mt={4} whiteSpace="pre-line">
+        <Text color='fg.muted' mt={4} whiteSpace='pre-line'>
           {material.summary}
         </Text>
       ) : null}
       <SimpleGrid columns={3} gap={{ base: 2, md: 3 }} mt={5}>
-        <StatTile label="Tietopaloja" value={material.pieces.length} />
+        <StatTile label='Tietopaloja' value={material.pieces.length} />
         <StatTile
-          label="Hallussa"
+          label='Hallussa'
           value={`${totals.known}/${material.pieces.length}`}
           hint={totals.due > 0 ? `${totals.due} kerrattavana` : undefined}
         />
         <StatTile
-          label="Oikein"
+          label='Oikein'
           value={percent === null ? '–' : `${percent} %`}
-          hint={
-            percent === null
-              ? undefined
-              : `${totals.correct + totals.incorrect} vastausta`
-          }
+          hint={percent === null ? undefined : `${totals.correct + totals.incorrect} vastausta`}
         />
       </SimpleGrid>
-      <Panel overflow="hidden" mt={5}>
+      <Panel overflow='hidden' mt={5}>
         {rows.map((piece, index) => {
           const stats = pieceStats(progress[piece.id]);
           const badge = BADGES[pieceState(progress[piece.id], now)];
@@ -101,27 +89,19 @@ export function MaterialStats({
               px={{ base: 4, md: 5 }}
               py={3.5}
               gap={3}
-              align="flex-start"
-              justify="space-between"
+              align='flex-start'
+              justify='space-between'
               borderTopWidth={index === 0 ? 0 : '1px'}
-              borderColor="border.muted"
+              borderColor='border.muted'
             >
               <Box minW={0}>
-                <Text overflowWrap="anywhere">{piece.text}</Text>
-                <Text fontSize="xs" color="fg.muted" mt={1}>
+                <Text overflowWrap='anywhere'>{piece.text}</Text>
+                <Text fontSize='xs' color='fg.muted' mt={1}>
                   {KIND_LABELS[piece.kind]}
-                  {answered > 0
-                    ? ` · ${stats.correct}/${answered} oikein`
-                    : ' · ei vielä kysytty'}
+                  {answered > 0 ? ` · ${stats.correct}/${answered} oikein` : ' · ei vielä kysytty'}
                 </Text>
               </Box>
-              <Badge
-                colorPalette={badge.palette}
-                variant="subtle"
-                borderRadius="full"
-                px={2.5}
-                flexShrink={0}
-              >
+              <Badge colorPalette={badge.palette} variant='subtle' borderRadius='full' px={2.5} flexShrink={0}>
                 {badge.label}
               </Badge>
             </HStack>

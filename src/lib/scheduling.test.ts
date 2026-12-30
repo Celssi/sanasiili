@@ -22,22 +22,10 @@ const cards: StudyCard[] = [
 ];
 
 test('unseen and recently missed cards outweigh a long streak', () => {
-  assert.ok(
-    weightFor(undefined, NOW) >
-      weightFor(
-        { correct: 4, incorrect: 0, streak: 4, lastCorrectAt: NOW },
-        NOW
-      )
-  );
+  assert.ok(weightFor(undefined, NOW) > weightFor({ correct: 4, incorrect: 0, streak: 4, lastCorrectAt: NOW }, NOW));
   const missed = applyResult(emptyStats(), false, NOW);
   assert.equal(missed.streak, 0);
-  assert.ok(
-    weightFor(missed, NOW) >
-      weightFor(
-        { correct: 3, incorrect: 1, streak: 3, lastCorrectAt: NOW },
-        NOW
-      )
-  );
+  assert.ok(weightFor(missed, NOW) > weightFor({ correct: 3, incorrect: 1, streak: 3, lastCorrectAt: NOW }, NOW));
 });
 
 test('pickWeighted follows the weights', () => {
@@ -46,7 +34,7 @@ test('pickWeighted follows the weights', () => {
       { item: 'weak', weight: 0 },
       { item: 'strong', weight: 5 },
     ],
-    () => 0.5
+    () => 0.5,
   );
   assert.equal(picked, 'strong');
 });

@@ -25,22 +25,11 @@ export function StudyApp({ account }: { account: Account }) {
   const { isInstallable, installPWA } = usePWA();
   const email = account.email;
   const [familyOpen, setFamilyOpen] = useState(false);
-  const {
-    links,
-    children,
-    child,
-    owner,
-    managed,
-    isOwn,
-    levelLocked,
-    setOwner,
-  } = useFamily(account);
+  const { links, children, child, owner, managed, isOwn, levelLocked, setOwner } = useFamily(account);
   const learner = useLearnerData(owner);
   const { decks, materials, progress, error } = learner;
   const level = learner.settings.level;
-  const [materialStart, setMaterialStart] = useState<
-    { ids: string[]; kind: 'setup' | 'stats' } | undefined
-  >();
+  const [materialStart, setMaterialStart] = useState<{ ids: string[]; kind: 'setup' | 'stats' } | undefined>();
   const [reportOpen, setReportOpen] = useState(false);
   const cheers = useCheers(account);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -81,7 +70,7 @@ export function StudyApp({ account }: { account: Account }) {
       setMaterialStart({ ids: [id], kind: 'setup' });
       setMaterialCount(undefined);
       setSection('materials');
-      setHomeTick(tick => tick + 1);
+      setHomeTick((tick) => tick + 1);
     }
   };
 
@@ -105,11 +94,7 @@ export function StudyApp({ account }: { account: Account }) {
       now: Date.now(),
     });
     if (plan.kind === 'skip') return;
-    if (
-      plan.kind === 'empty-quiz' ||
-      plan.kind === 'setup' ||
-      plan.kind === 'plain'
-    ) {
+    if (plan.kind === 'empty-quiz' || plan.kind === 'setup' || plan.kind === 'plain') {
       // A card quiz, so a leftover sentence mode cannot take over the round.
       setMode('think');
       setLength({ kind: 'count', count: target });
@@ -123,7 +108,7 @@ export function StudyApp({ account }: { account: Account }) {
               deckIds: plan.deckIds,
               cardIds: plan.cardIds,
               restrictedLabel: plan.restrictedLabel,
-            }
+            },
       );
       return;
     }
@@ -142,7 +127,7 @@ export function StudyApp({ account }: { account: Account }) {
     setMaterialStart({ ids: plan.materialIds, kind: 'setup' });
     setMaterialCount(plan.count);
     setSection('materials');
-    setHomeTick(tick => tick + 1);
+    setHomeTick((tick) => tick + 1);
     window.scrollTo({ top: 0 });
   };
 
@@ -156,7 +141,7 @@ export function StudyApp({ account }: { account: Account }) {
       setMaterialStart({ ids: [item.materialId], kind: 'stats' });
       setSection('materials');
       setReportOpen(false);
-      setHomeTick(tick => tick + 1);
+      setHomeTick((tick) => tick + 1);
     }
   };
 
@@ -176,9 +161,7 @@ export function StudyApp({ account }: { account: Account }) {
           : undefined
       }
       onLevel={changeLevel}
-      onGoal={
-        levelLocked ? undefined : weeklyGoal => changeSettings({ weeklyGoal })
-      }
+      onGoal={levelLocked ? undefined : (weeklyGoal) => changeSettings({ weeklyGoal })}
       onReport={child ? () => setReportOpen(true) : undefined}
     />
   );
@@ -193,7 +176,7 @@ export function StudyApp({ account }: { account: Account }) {
   };
 
   return (
-    <Box minH="100dvh" bg="bg.canvas">
+    <Box minH='100dvh' bg='bg.canvas'>
       <StudyHeader
         account={account}
         isInstallable={isInstallable}
@@ -203,7 +186,7 @@ export function StudyApp({ account }: { account: Account }) {
           setReportOpen(false);
           setMaterialStart(undefined);
           setMaterialCount(undefined);
-          setHomeTick(tick => tick + 1);
+          setHomeTick((tick) => tick + 1);
         }}
         onInstall={() => void installPWA()}
         onFamily={() => {
@@ -213,19 +196,18 @@ export function StudyApp({ account }: { account: Account }) {
         onSignOut={() => void signOut()}
       />
       <Container
-        as="main"
-        id="sisalto"
-        maxW="4xl"
+        as='main'
+        id='sisalto'
+        maxW='4xl'
         px={4}
         pt={{ base: 5, md: 8 }}
-        pb="max(2rem, env(safe-area-inset-bottom))"
+        pb='max(2rem, env(safe-area-inset-bottom))'
       >
         {overlayScreen({
           account,
           links,
           learner,
-          report:
-            reportOpen && child && managed ? { child, forms: managed } : null,
+          report: reportOpen && child && managed ? { child, forms: managed } : null,
           familyOpen,
           onCloseReport: () => setReportOpen(false),
           onCloseFamily: () => setFamilyOpen(false),
@@ -285,7 +267,7 @@ export function StudyApp({ account }: { account: Account }) {
                   email,
                   correct,
                   level: sentenceLevel,
-                }).catch(err => console.warn('Activity not saved', err)),
+                }).catch((err) => console.warn('Activity not saved', err)),
             }}
             onFamily={() => setFamilyOpen(true)}
             onOwner={switchOwner}

@@ -7,8 +7,8 @@
     "build": "next build --turbopack",
     "build:docker": "next build --turbopack",
     "start": "next start",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "lint": "oxlint .",
     "lint:fix": "oxlint . --fix",
     "typecheck": "tsc --noEmit",
@@ -16,16 +16,17 @@
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run doctor",
     "sync-firestore-rules": "node scripts/sync-firestore-rules.js",
     "generate:pwa": "python3 scripts/generate-pwa-assets.py",
-    "doctor": "react-doctor"
+    "doctor": "react-doctor",
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 || exit 0; lefthook install"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.38.0",
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
-    "@google/genai": "^2.32.0",
-    "firebase": "^13.2.0",
-    "firebase-admin": "^14.5.1",
-    "next": "16.4.6",
+    "@google/genai": "^3.12.0",
+    "firebase": "^13.5.1",
+    "firebase-admin": "^14.7.0",
+    "next": "16.5.3",
     "next-themes": "^0.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -37,8 +38,10 @@
     "@types/node": "^26",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "oxlint": "^1.93.0",
-    "prettier": "^3.9.10",
-    "react-doctor": "^0.9.22"
+    "oxlint": "^1.100.0",
+    "react-doctor": "^0.9.23",
+    "oxfmt": "^0.85.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "lefthook": "^2.3.3"
   }
 }

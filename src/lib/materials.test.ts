@@ -60,7 +60,7 @@ test('facts and concepts are written answers, skills calculations', () => {
   assert.equal(suggestedType('concept'), 'short');
   assert.equal(
     questionFocus('concept', () => 0),
-    'merkitys'
+    'merkitys',
   );
   assert.equal(questionFocus('skill', Math.random), 'laskutehtävä');
 });
@@ -72,7 +72,7 @@ test('parseAnalyzeRequest checks image type and count', () => {
       images: [image],
       subject: 'Ympäristöoppi',
       title: 'Vesi',
-    })
+    }),
   );
   assert.equal(
     parseAnalyzeRequest({
@@ -80,12 +80,9 @@ test('parseAnalyzeRequest checks image type and count', () => {
       subject: 'Y',
       title: 'V',
     }),
-    null
+    null,
   );
-  assert.equal(
-    parseAnalyzeRequest({ images: [], subject: 'Y', title: 'V' }),
-    null
-  );
+  assert.equal(parseAnalyzeRequest({ images: [], subject: 'Y', title: 'V' }), null);
 });
 
 test('shuffleChoice keeps the right answer while moving it', () => {

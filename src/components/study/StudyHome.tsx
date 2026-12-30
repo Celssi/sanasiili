@@ -71,23 +71,11 @@ export function StudyHome({
 
   return (
     <>
-      <FamilyBanner
-        account={account}
-        links={links}
-        cheers={cheers}
-        onOpen={onFamily}
-      />
+      <FamilyBanner account={account} links={links} cheers={cheers} onOpen={onFamily} />
       {childOwners.length > 0 ? (
-        <ProfileSwitch
-          email={email}
-          owners={childOwners}
-          owner={owner}
-          onOwner={onOwner}
-        />
+        <ProfileSwitch email={email} owners={childOwners} owner={owner} onOwner={onOwner} />
       ) : null}
-      {error ? (
-        <Alert status="error" title={error} borderRadius="xl" mb={4} />
-      ) : null}
+      {error ? <Alert status='error' title={error} borderRadius='xl' mb={4} /> : null}
       {section === 'materials' ? (
         <MaterialScreens
           key={`${owner}-${homeTick}`}

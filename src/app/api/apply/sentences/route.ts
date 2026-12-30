@@ -1,10 +1,5 @@
 import { languagesFor, parseSentenceRequest } from '@/lib/application';
-import {
-  badRequest,
-  registeredUser,
-  unauthorized,
-  upstreamError,
-} from '@/lib/server/auth';
+import { badRequest, registeredUser, unauthorized, upstreamError } from '@/lib/server/auth';
 import { GeminiUnavailable, makeSentences } from '@/lib/server/sentences';
 
 export async function POST(request: Request) {
@@ -18,15 +13,11 @@ export async function POST(request: Request) {
         ...word,
         language: languages[index] ?? 'fi',
       })),
-      body.level
+      body.level,
     );
     if (result.items.length === 0) throw new GeminiUnavailable('Empty');
     return Response.json(result);
   } catch (error) {
-    return upstreamError(
-      'Sentence generation failed',
-      error,
-      'Lauseiden tekeminen ei onnistunut. Yritä uudelleen.'
-    );
+    return upstreamError('Sentence generation failed', error, 'Lauseiden tekeminen ei onnistunut. Yritä uudelleen.');
   }
 }

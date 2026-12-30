@@ -14,28 +14,28 @@ export function ProfileSwitch({
   owner: string;
   onOwner: (owner: string) => void;
 }) {
-  const options = [email, ...owners.map(item => item.email)];
-  const names = new Map(owners.map(item => [item.email, item.name]));
+  const options = [email, ...owners.map((item) => item.email)];
+  const names = new Map(owners.map((item) => [item.email, item.name]));
   return (
     <HStack
-      role="group"
-      aria-label="Kenen listat"
+      role='group'
+      aria-label='Kenen listat'
       gap={1}
       p={1}
       mb={{ base: 5, md: 6 }}
-      bg="bg.subtle"
-      borderRadius="full"
+      bg='bg.subtle'
+      borderRadius='full'
       w={{ base: 'full', sm: 'fit-content' }}
     >
-      {options.map(item => {
+      {options.map((item) => {
         const active = item === owner;
         return (
           <Button
             key={item}
-            size="sm"
+            size='sm'
             flex={{ base: 1, sm: 'none' }}
             px={4}
-            borderRadius="full"
+            borderRadius='full'
             variant={active ? 'solid' : 'ghost'}
             bg={active ? 'bg.panel' : 'transparent'}
             color={active ? 'fg' : 'fg.muted'}
@@ -44,9 +44,7 @@ export function ProfileSwitch({
             aria-pressed={active}
             onClick={() => onOwner(item)}
           >
-            {item === email
-              ? 'Omat listat'
-              : `${nameForms(names.get(item) ?? item).genitive} listat`}
+            {item === email ? 'Omat listat' : `${nameForms(names.get(item) ?? item).genitive} listat`}
           </Button>
         );
       })}

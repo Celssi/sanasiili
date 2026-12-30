@@ -8,8 +8,7 @@ const LOCATION = process.env.GOOGLE_CLOUD_GEMINI_LOCATION || 'eu';
 /** Flash for sentences, questions and grading. */
 export const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 /** Frontier Gemini for textbook page photos. */
-export const GEMINI_VISION_MODEL =
-  process.env.GEMINI_VISION_MODEL || 'gemini-4-argon';
+export const GEMINI_VISION_MODEL = process.env.GEMINI_VISION_MODEL || 'gemini-4-argon';
 
 /** Thrown when Gemini declines or returns something unusable. */
 export class GeminiUnavailable extends Error {}

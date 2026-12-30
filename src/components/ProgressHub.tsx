@@ -1,30 +1,8 @@
 'use client';
 
-import {
-  Box,
-  Button,
-  Flex,
-  HStack,
-  IconButton,
-  SimpleGrid,
-  Text,
-  VStack,
-} from '@chakra-ui/react';
-import {
-  LuAward,
-  LuCheck,
-  LuHeart,
-  LuMinus,
-  LuPlus,
-  LuSparkles,
-  LuTrendingUp,
-} from 'react-icons/lu';
-import type {
-  BadgeState,
-  DailyTask,
-  NestItem,
-  WeekDay,
-} from '@/lib/gamification';
+import { Box, Button, Flex, HStack, IconButton, SimpleGrid, Text, VStack } from '@chakra-ui/react';
+import { LuAward, LuCheck, LuHeart, LuMinus, LuPlus, LuSparkles, LuTrendingUp } from 'react-icons/lu';
+import type { BadgeState, DailyTask, NestItem, WeekDay } from '@/lib/gamification';
 import { levelById } from '@/lib/levels';
 import { Panel, ProgressBar } from '@/components/ui/layout';
 
@@ -51,14 +29,7 @@ export type HubTask = DailyTask & {
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <Text
-      fontSize="xs"
-      fontWeight="semibold"
-      color="fg.muted"
-      textTransform="uppercase"
-      letterSpacing="0.06em"
-      mb={2}
-    >
+    <Text fontSize='xs' fontWeight='semibold' color='fg.muted' textTransform='uppercase' letterSpacing='0.06em' mb={2}>
       {children}
     </Text>
   );
@@ -78,33 +49,28 @@ function WeekStrip({
   const met = active >= goal;
   return (
     <Box>
-      <HStack justify="space-between" mb={2}>
+      <HStack justify='space-between' mb={2}>
         <SectionTitle>Viikkotavoite</SectionTitle>
         {onGoal ? (
           <HStack gap={1} mb={2}>
             <IconButton
-              aria-label="Pienennä viikkotavoitetta"
-              size="2xs"
-              variant="ghost"
-              borderRadius="full"
+              aria-label='Pienennä viikkotavoitetta'
+              size='2xs'
+              variant='ghost'
+              borderRadius='full'
               disabled={goal <= 1}
               onClick={() => onGoal(goal - 1)}
             >
               <LuMinus />
             </IconButton>
-            <Text
-              fontSize="xs"
-              color="fg.muted"
-              minW="4.5rem"
-              textAlign="center"
-            >
+            <Text fontSize='xs' color='fg.muted' minW='4.5rem' textAlign='center'>
               {goal} päivää
             </Text>
             <IconButton
-              aria-label="Kasvata viikkotavoitetta"
-              size="2xs"
-              variant="ghost"
-              borderRadius="full"
+              aria-label='Kasvata viikkotavoitetta'
+              size='2xs'
+              variant='ghost'
+              borderRadius='full'
               disabled={goal >= 7}
               onClick={() => onGoal(goal + 1)}
             >
@@ -113,30 +79,30 @@ function WeekStrip({
           </HStack>
         ) : null}
       </HStack>
-      <HStack gap={1.5} justify="space-between">
-        {days.map(day => (
-          <VStack key={day.key} gap={1} flex="1">
+      <HStack gap={1.5} justify='space-between'>
+        {days.map((day) => (
+          <VStack key={day.key} gap={1} flex='1'>
             <Flex
               boxSize={{ base: '30px', md: '34px' }}
-              borderRadius="full"
-              align="center"
-              justify="center"
+              borderRadius='full'
+              align='center'
+              justify='center'
               bg={day.active ? 'orange.solid' : 'bg.muted'}
               color={day.active ? 'orange.contrast' : 'fg.subtle'}
               borderWidth={day.today ? '2px' : 0}
-              borderColor="orange.solid"
+              borderColor='orange.solid'
               opacity={day.future ? 0.5 : 1}
               aria-label={`${day.label}: ${day.active ? 'harjoiteltu' : 'ei harjoiteltu'}`}
             >
               {day.active ? <LuCheck /> : null}
             </Flex>
-            <Text fontSize="xs" color={day.today ? 'fg' : 'fg.muted'}>
+            <Text fontSize='xs' color={day.today ? 'fg' : 'fg.muted'}>
               {day.label}
             </Text>
           </VStack>
         ))}
       </HStack>
-      <Text fontSize="sm" color={met ? 'green.fg' : 'fg.muted'} mt={2}>
+      <Text fontSize='sm' color={met ? 'green.fg' : 'fg.muted'} mt={2}>
         {met
           ? `Tavoite saavutettu: ${active}/${goal} päivää. Hienoa!`
           : `${active}/${goal} harjoituspäivää tällä viikolla.`}
@@ -152,47 +118,35 @@ function WeekStrip({
 function TaskRow({ task, onOpen }: { task: HubTask; onOpen?: () => void }) {
   const marker = (
     <Flex
-      boxSize="22px"
-      borderRadius="full"
+      boxSize='22px'
+      borderRadius='full'
       flexShrink={0}
-      align="center"
-      justify="center"
+      align='center'
+      justify='center'
       bg={task.done ? 'green.solid' : 'transparent'}
-      color="green.contrast"
+      color='green.contrast'
       borderWidth={task.done ? 0 : '2px'}
-      borderColor="border.emphasized"
-      fontSize="xs"
+      borderColor='border.emphasized'
+      fontSize='xs'
     >
       {task.done ? <LuCheck /> : null}
     </Flex>
   );
   const text = (
-    <HStack justify="space-between" gap={2}>
-      <Text
-        fontSize="sm"
-        color={task.done ? 'fg.muted' : 'fg'}
-        textDecoration={task.done ? 'line-through' : 'none'}
-      >
+    <HStack justify='space-between' gap={2}>
+      <Text fontSize='sm' color={task.done ? 'fg.muted' : 'fg'} textDecoration={task.done ? 'line-through' : 'none'}>
         {task.label}
       </Text>
-      <Text
-        fontSize="xs"
-        color="fg.muted"
-        flexShrink={0}
-        fontVariantNumeric="tabular-nums"
-      >
+      <Text fontSize='xs' color='fg.muted' flexShrink={0} fontVariantNumeric='tabular-nums'>
         {task.progress}/{task.target}
       </Text>
     </HStack>
   );
   if (task.done || !onOpen) {
     return (
-      <HStack
-        gap={3}
-        aria-label={task.done ? `Tehtävä valmis: ${task.label}` : undefined}
-      >
+      <HStack gap={3} aria-label={task.done ? `Tehtävä valmis: ${task.label}` : undefined}>
         {marker}
-        <Box flex="1" minW={0}>
+        <Box flex='1' minW={0}>
           {text}
         </Box>
       </HStack>
@@ -200,22 +154,22 @@ function TaskRow({ task, onOpen }: { task: HubTask; onOpen?: () => void }) {
   }
   return (
     <Button
-      variant="ghost"
-      w="full"
-      h="auto"
-      minH="44px"
+      variant='ghost'
+      w='full'
+      h='auto'
+      minH='44px'
       px={2}
       py={2}
       gap={3}
-      borderRadius="xl"
-      justifyContent="flex-start"
-      textAlign="left"
-      whiteSpace="normal"
+      borderRadius='xl'
+      justifyContent='flex-start'
+      textAlign='left'
+      whiteSpace='normal'
       aria-label={`Aloita: ${task.label}`}
       onClick={onOpen}
     >
       {marker}
-      <Box flex="1" minW={0}>
+      <Box flex='1' minW={0}>
         {text}
       </Box>
     </Button>
@@ -227,8 +181,8 @@ function Tasks({ tasks }: { tasks: HubTask[] }) {
   return (
     <Box>
       <SectionTitle>Päivän tehtävät</SectionTitle>
-      <VStack align="stretch" gap={2}>
-        {tasks.map(item => (
+      <VStack align='stretch' gap={2}>
+        {tasks.map((item) => (
           <TaskRow key={item.id} task={item} onOpen={item.onOpen} />
         ))}
       </VStack>
@@ -250,28 +204,24 @@ function Nest({
   return (
     <Box>
       <SectionTitle>Siilin pesä</SectionTitle>
-      <HStack gap={3} align="center">
-        <Text fontSize="3xl" lineHeight="1" aria-hidden>
+      <HStack gap={3} align='center'>
+        <Text fontSize='3xl' lineHeight='1' aria-hidden>
           🦔
         </Text>
         <HStack
           gap={1}
-          flexWrap="wrap"
-          fontSize="xl"
-          aria-label={
-            items.length
-              ? `Pesässä: ${items.map(item => item.name).join(', ')}`
-              : 'Pesä on vielä tyhjä'
-          }
+          flexWrap='wrap'
+          fontSize='xl'
+          aria-label={items.length ? `Pesässä: ${items.map((item) => item.name).join(', ')}` : 'Pesä on vielä tyhjä'}
         >
           {items.length ? (
-            items.map(item => (
-              <Text as="span" key={item.name} title={item.name}>
+            items.map((item) => (
+              <Text as='span' key={item.name} title={item.name}>
                 {item.emoji}
               </Text>
             ))
           ) : (
-            <Text fontSize="sm" color="fg.muted">
+            <Text fontSize='sm' color='fg.muted'>
               Pesä on vielä tyhjä.
             </Text>
           )}
@@ -280,13 +230,12 @@ function Nest({
       {next ? (
         <Box mt={2.5}>
           <ProgressBar value={bestKnown} max={next.at} />
-          <Text fontSize="sm" color="fg.muted" mt={1.5}>
-            Vielä {toNext} hallussa olevaa asiaa, niin siili saa {next.emoji}{' '}
-            {next.object}.
+          <Text fontSize='sm' color='fg.muted' mt={1.5}>
+            Vielä {toNext} hallussa olevaa asiaa, niin siili saa {next.emoji} {next.object}.
           </Text>
         </Box>
       ) : (
-        <Text fontSize="sm" color="fg.muted" mt={2}>
+        <Text fontSize='sm' color='fg.muted' mt={2}>
           Pesä on valmis. Siili on ylpeä sinusta!
         </Text>
       )}
@@ -295,21 +244,21 @@ function Nest({
 }
 
 function Badges({ badges }: { badges: HubBadge[] }) {
-  const earned = badges.filter(badge => badge.state !== 'locked');
+  const earned = badges.filter((badge) => badge.state !== 'locked');
   if (earned.length === 0) return null;
-  const dull = earned.filter(badge => badge.state === 'dull');
+  const dull = earned.filter((badge) => badge.state === 'dull');
   return (
     <Box>
       <SectionTitle>Merkit</SectionTitle>
-      <HStack gap={2} flexWrap="wrap">
-        {earned.map(badge => {
+      <HStack gap={2} flexWrap='wrap'>
+        {earned.map((badge) => {
           const shiny = badge.state === 'shiny';
           return (
             <Button
               key={badge.id}
-              size="xs"
-              borderRadius="full"
-              variant="outline"
+              size='xs'
+              borderRadius='full'
+              variant='outline'
               bg={shiny ? 'orange.subtle' : 'bg.muted'}
               borderColor={shiny ? 'orange.solid' : 'border'}
               color={shiny ? 'orange.fg' : 'fg.muted'}
@@ -326,7 +275,7 @@ function Badges({ badges }: { badges: HubBadge[] }) {
         })}
       </HStack>
       {dull.length > 0 ? (
-        <Text fontSize="sm" color="fg.muted" mt={2}>
+        <Text fontSize='sm' color='fg.muted' mt={2}>
           {dull.length === 1
             ? 'Yksi merkki on himmentynyt. Kiillota se kertaamalla.'
             : `${dull.length} merkkiä on himmentynyt. Kiillota ne kertaamalla.`}
@@ -336,30 +285,16 @@ function Badges({ badges }: { badges: HubBadge[] }) {
   );
 }
 
-function LevelUp({
-  suggestion,
-  learnerName,
-}: {
-  suggestion: HubSuggestion;
-  learnerName: string | null;
-}) {
+function LevelUp({ suggestion, learnerName }: { suggestion: HubSuggestion; learnerName: string | null }) {
   const level = levelById(suggestion.next);
   const percent = Math.round((suggestion.correct / suggestion.answers) * 100);
   return (
-    <HStack
-      bg="green.subtle"
-      borderRadius="xl"
-      px={4}
-      py={3}
-      gap={3}
-      justify="space-between"
-      flexWrap="wrap"
-    >
-      <HStack gap={2.5} align="flex-start">
-        <Box color="green.fg" mt={0.5}>
+    <HStack bg='green.subtle' borderRadius='xl' px={4} py={3} gap={3} justify='space-between' flexWrap='wrap'>
+      <HStack gap={2.5} align='flex-start'>
+        <Box color='green.fg' mt={0.5}>
           <LuTrendingUp />
         </Box>
-        <Text fontSize="sm">
+        <Text fontSize='sm'>
           {learnerName
             ? `${learnerName} on vastannut ${suggestion.correct}/${suggestion.answers} oikein (${percent} %). Valmis tasolle ${level.label}?`
             : suggestion.onAccept
@@ -368,12 +303,7 @@ function LevelUp({
         </Text>
       </HStack>
       {suggestion.onAccept ? (
-        <Button
-          size="sm"
-          colorPalette="green"
-          borderRadius="full"
-          onClick={suggestion.onAccept}
-        >
+        <Button size='sm' colorPalette='green' borderRadius='full' onClick={suggestion.onAccept}>
           Nosta tasoa
         </Button>
       ) : null}
@@ -410,16 +340,16 @@ export function ProgressHub({
 }) {
   return (
     <Panel p={{ base: 4, md: 5 }} mb={{ base: 5, md: 6 }}>
-      <VStack align="stretch" gap={5}>
+      <VStack align='stretch' gap={5}>
         {onReport && learnerName ? (
-          <HStack justify="space-between" gap={3} flexWrap="wrap">
-            <Text fontWeight="semibold">{learnerName}: tämä viikko</Text>
+          <HStack justify='space-between' gap={3} flexWrap='wrap'>
+            <Text fontWeight='semibold'>{learnerName}: tämä viikko</Text>
             <Button
-              size="sm"
-              colorPalette="orange"
-              variant="outline"
-              borderRadius="full"
-              bg="bg.panel"
+              size='sm'
+              colorPalette='orange'
+              variant='outline'
+              borderRadius='full'
+              bg='bg.panel'
               onClick={onReport}
             >
               <LuHeart />
@@ -427,21 +357,10 @@ export function ProgressHub({
             </Button>
           </HStack>
         ) : null}
-        {suggestion ? (
-          <LevelUp suggestion={suggestion} learnerName={learnerName} />
-        ) : null}
+        {suggestion ? <LevelUp suggestion={suggestion} learnerName={learnerName} /> : null}
         <SimpleGrid columns={{ base: 1, md: 2 }} gap={{ base: 5, md: 8 }}>
-          <WeekStrip
-            days={week.days}
-            active={week.active}
-            goal={week.goal}
-            onGoal={onGoal}
-          />
-          {tasks.length > 0 && !learnerName ? (
-            <Tasks tasks={tasks} />
-          ) : (
-            <Nest {...nest} />
-          )}
+          <WeekStrip days={week.days} active={week.active} goal={week.goal} onGoal={onGoal} />
+          {tasks.length > 0 && !learnerName ? <Tasks tasks={tasks} /> : <Nest {...nest} />}
         </SimpleGrid>
         {tasks.length > 0 && !learnerName ? <Nest {...nest} /> : null}
         <Badges badges={badges} />

@@ -1,10 +1,5 @@
 import { parseQuestionRequest } from '@/lib/materials';
-import {
-  badRequest,
-  registeredUser,
-  unauthorized,
-  upstreamError,
-} from '@/lib/server/auth';
+import { badRequest, registeredUser, unauthorized, upstreamError } from '@/lib/server/auth';
 import { makeQuestions } from '@/lib/server/materialsGemini';
 
 export async function POST(request: Request) {
@@ -16,10 +11,6 @@ export async function POST(request: Request) {
     if (questions.length === 0) throw new Error('No usable questions');
     return Response.json({ questions });
   } catch (error) {
-    return upstreamError(
-      'Question generation failed',
-      error,
-      'Kysymysten tekeminen ei onnistunut. Yritä uudelleen.'
-    );
+    return upstreamError('Question generation failed', error, 'Kysymysten tekeminen ei onnistunut. Yritä uudelleen.');
   }
 }

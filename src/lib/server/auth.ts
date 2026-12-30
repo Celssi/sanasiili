@@ -16,10 +16,7 @@ function app() {
  * Reads the caller's account with their own token, so Firestore rules
  * decide what the server may see, just as in the browser.
  */
-async function accountRole(
-  email: string,
-  token: string
-): Promise<AccountRole | null> {
+async function accountRole(email: string, token: string): Promise<AccountRole | null> {
   const url = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/sanasiiliAccounts/${encodeURIComponent(email)}`;
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${token}` },
@@ -37,9 +34,7 @@ async function accountRole(
  * The signed-in, registered user behind the request, or null. Gemini routes
  * use this so only people with a Sanasiili account can spend API credits.
  */
-export async function registeredUser(
-  request: Request
-): Promise<{ email: string; role: AccountRole } | null> {
+export async function registeredUser(request: Request): Promise<{ email: string; role: AccountRole } | null> {
   const header = request.headers.get('authorization') ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   if (!token) return null;

@@ -48,27 +48,20 @@ export function subscribeCheers(
   email: string,
   as: 'to' | 'from',
   onData: (cheers: Cheer[]) => void,
-  onError: (error: Error) => void
+  onError: (error: Error) => void,
 ) {
   const cheersQuery = query(collection(db, CHEERS), where(as, '==', email));
   return onSnapshot(
     cheersQuery,
-    snapshot =>
+    (snapshot) =>
       onData(
-        snapshot.docs
-          .map(item => toCheer(item.id, item.data()))
-          .sort((left, right) => right.sentAt - left.sentAt)
+        snapshot.docs.map((item) => toCheer(item.id, item.data())).sort((left, right) => right.sentAt - left.sentAt),
       ),
-    error => onError(error)
+    (error) => onError(error),
   );
 }
 
-export async function sendCheer(input: {
-  from: string;
-  fromName: string;
-  to: string;
-  text: string;
-}): Promise<void> {
+export async function sendCheer(input: { from: string; fromName: string; to: string; text: string }): Promise<void> {
   await addDoc(collection(db, CHEERS), {
     from: input.from,
     fromName: input.fromName,

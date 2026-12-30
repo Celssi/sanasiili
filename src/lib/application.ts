@@ -30,41 +30,29 @@ export type ApplyGrade = {
 };
 
 /** Random sample of distinct cards, at most `count` of them. */
-export function sampleWords<T>(
-  cards: T[],
-  count: number,
-  rng: () => number
-): T[] {
+export function sampleWords<T>(cards: T[], count: number, rng: () => number): T[] {
   const copy = [...cards];
   for (let index = copy.length - 1; index > 0; index -= 1) {
     const swap = Math.floor(rng() * (index + 1));
-    const current = copy[index] as T;
-    copy[index] = copy[swap] as T;
+    const current = copy[index];
+    copy[index] = copy[swap];
     copy[swap] = current;
   }
   return copy.slice(0, Math.max(0, count));
 }
 
 /** Which language each sentence is shown in. Mixed alternates at random. */
-export function languagesFor(
-  count: number,
-  language: SentenceLanguage,
-  rng: () => number
-): ('fi' | 'foreign')[] {
-  return Array.from({ length: count }, () =>
-    language === 'mixed' ? (rng() < 0.5 ? 'fi' : 'foreign') : language
-  );
+export function languagesFor(count: number, language: SentenceLanguage, rng: () => number): ('fi' | 'foreign')[] {
+  return Array.from({ length: count }, () => (language === 'mixed' ? (rng() < 0.5 ? 'fi' : 'foreign') : language));
 }
 
 function isText(value: unknown, max: number): value is string {
-  return (
-    typeof value === 'string' && value.trim() !== '' && value.length <= max
-  );
+  return typeof value === 'string' && value.trim() !== '' && value.length <= max;
 }
 
 /** Validates the sentence request body; null when it is not acceptable. */
 export function parseSentenceRequest(
-  body: unknown
+  body: unknown,
 ): { words: ApplyWord[]; language: SentenceLanguage; level: number } | null {
   if (!body || typeof body !== 'object') return null;
   const { words, language, level } = body as Record<string, unknown>;
@@ -102,13 +90,7 @@ export function parseGradeRequest(body: unknown): {
   const fields = item as Record<string, unknown>;
   const { cardId, language, sentence, reference, a, b } = fields;
   if (language !== 'fi' && language !== 'foreign') return null;
-  if (
-    !isText(cardId, 100) ||
-    !isText(sentence, 400) ||
-    !isText(reference, 400) ||
-    !isText(a, 200) ||
-    !isText(b, 200)
-  ) {
+  if (!isText(cardId, 100) || !isText(sentence, 400) || !isText(reference, 400) || !isText(a, 200) || !isText(b, 200)) {
     return null;
   }
   return {

@@ -35,10 +35,7 @@ export type CardProgress = {
 export type ProgressMap = Record<string, CardProgress>;
 
 /** How long one quiz round lasts. */
-export type SessionLength =
-  | { kind: 'free' }
-  | { kind: 'count'; count: number }
-  | { kind: 'time'; minutes: number };
+export type SessionLength = { kind: 'free' } | { kind: 'count'; count: number } | { kind: 'time'; minutes: number };
 
 /** fact = a thing to remember, concept = a term to explain, skill = a task type such as a calculation. */
 export type PieceKind = 'fact' | 'concept' | 'skill';

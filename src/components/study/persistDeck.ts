@@ -11,11 +11,7 @@ export async function persistDeck(input: {
   owner: string;
   email: string;
 }): Promise<boolean> {
-  const { cards, issues } = reconcileCards(
-    input.deck?.cards ?? [],
-    input.text,
-    () => crypto.randomUUID()
-  );
+  const { cards, issues } = reconcileCards(input.deck?.cards ?? [], input.text, () => crypto.randomUUID());
   if (issues.length > 0 || cards.length === 0) return false;
   try {
     await saveDeck({
@@ -53,10 +49,7 @@ export async function removeDeck(deck: Deck): Promise<boolean> {
 }
 
 /** Toast with the score when a round is stopped before its end. */
-export function announceEarlyEnd(
-  title: string,
-  summary: { correct: number; incorrect: number } | null
-) {
+export function announceEarlyEnd(title: string, summary: { correct: number; incorrect: number } | null) {
   if (!summary || summary.correct + summary.incorrect === 0) return;
   toaster.success({
     title,

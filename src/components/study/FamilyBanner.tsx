@@ -29,43 +29,24 @@ export function FamilyBanner({
 }
 
 /** Cheers sent to a child account; parents receive none. */
+// oxlint-disable-next-line react/only-export-components -- cheers hook is tied to FamilyBanner
 export function useCheers(account: Account) {
   const [cheers, setCheers] = useState<Cheer[]>([]);
   useEffect(() => {
     if (account.role !== 'child') return;
-    return subscribeCheers(account.email, 'to', setCheers, err =>
-      console.warn('Cheers unavailable', err)
-    );
+    return subscribeCheers(account.email, 'to', setCheers, (err) => console.warn('Cheers unavailable', err));
   }, [account.email, account.role]);
   return cheers;
 }
 
 /** Reminds a child that a parent has not approved the request yet. */
-function ChildPendingNotice({
-  links,
-  onOpen,
-}: {
-  links: Link[];
-  onOpen: () => void;
-}) {
-  const pending = links.filter(link => link.status === 'pending');
+function ChildPendingNotice({ links, onOpen }: { links: Link[]; onOpen: () => void }) {
+  const pending = links.filter((link) => link.status === 'pending');
   if (pending.length === 0) return null;
   return (
-    <HStack
-      bg="orange.subtle"
-      borderRadius="xl"
-      px={4}
-      py={3}
-      mb={5}
-      gap={3}
-      justify="space-between"
-      flexWrap="wrap"
-    >
-      <Text fontSize="sm">
-        Odottaa vanhemman hyväksyntää:{' '}
-        {pending.map(link => link.parent).join(', ')}
-      </Text>
-      <Button size="xs" variant="ghost" borderRadius="full" onClick={onOpen}>
+    <HStack bg='orange.subtle' borderRadius='xl' px={4} py={3} mb={5} gap={3} justify='space-between' flexWrap='wrap'>
+      <Text fontSize='sm'>Odottaa vanhemman hyväksyntää: {pending.map((link) => link.parent).join(', ')}</Text>
+      <Button size='xs' variant='ghost' borderRadius='full' onClick={onOpen}>
         Vanhemmat
       </Button>
     </HStack>

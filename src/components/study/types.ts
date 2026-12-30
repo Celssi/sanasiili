@@ -2,14 +2,7 @@ import type { ApplySettings } from '@/components/QuizSetup';
 import type { NameForms } from '@/lib/family';
 import type { Prompt } from '@/lib/scheduling';
 import type { SentenceLanguage } from '@/lib/application';
-import type {
-  Deck,
-  DirectionMode,
-  ProgressMap,
-  SessionLength,
-  SetupMode,
-  StudyMode,
-} from '@/types';
+import type { Deck, DirectionMode, ProgressMap, SessionLength, SetupMode, StudyMode } from '@/types';
 
 export type View =
   | { kind: 'list' }

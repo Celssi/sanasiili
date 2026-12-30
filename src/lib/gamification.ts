@@ -72,7 +72,7 @@ export type WeekDay = {
 export function weeklyProgress(
   days: Record<string, DayStats>,
   now: Date,
-  goal: number
+  goal: number,
 ): { days: WeekDay[]; active: number; goal: number; met: boolean } {
   const today = dayKey(now);
   const week = weekKeys(now).map((key, index) => ({
@@ -82,7 +82,7 @@ export function weeklyProgress(
     today: key === today,
     future: key > today,
   }));
-  const active = week.filter(day => day.active).length;
+  const active = week.filter((day) => day.active).length;
   return { days: week, active, goal, met: active >= goal };
 }
 
@@ -127,9 +127,7 @@ export function dailyTasks(input: {
   const reviewTotal = input.dueNow + today.reviewed;
   if (reviewTotal > 0) {
     const target = Math.min(5, reviewTotal);
-    tasks.push(
-      task('review', `Kertaa ${target} kerrattavaa`, today.reviewed, target)
-    );
+    tasks.push(task('review', `Kertaa ${target} kerrattavaa`, today.reviewed, target));
   }
   if (input.hasCards || input.hasMaterials) {
     tasks.push(task('answers', 'Vastaa 15 kysymykseen', today.answers, 15));
@@ -140,9 +138,7 @@ export function dailyTasks(input: {
     rotating.push(task('sentences', 'Käännä 3 lausetta', today.sentences, 3));
   }
   if (input.hasMaterials) {
-    rotating.push(
-      task('pieces', 'Vastaa 5 aineistokysymykseen', today.pieces, 5)
-    );
+    rotating.push(task('pieces', 'Vastaa 5 aineistokysymykseen', today.pieces, 5));
   }
   const pick = rotating[daySeed(input.dateKey) % Math.max(1, rotating.length)];
   if (pick) tasks.push(pick);
@@ -180,8 +176,8 @@ export function nestState(bestKnown: number): {
   next: NestItem | null;
   toNext: number;
 } {
-  const items = NEST_ITEMS.filter(item => bestKnown >= item.at);
-  const next = NEST_ITEMS.find(item => bestKnown < item.at) ?? null;
+  const items = NEST_ITEMS.filter((item) => bestKnown >= item.at);
+  const next = NEST_ITEMS.find((item) => bestKnown < item.at) ?? null;
   return { items, next, toNext: next ? next.at - bestKnown : 0 };
 }
 
@@ -193,26 +189,16 @@ export type BadgeState = 'locked' | 'shiny' | 'dull';
  * A badge is earned once a list is fully known. It dulls while anything in
  * the list fades or is forgotten, and shines again after a review.
  */
-export function badgeState(input: {
-  earned: boolean;
-  known: number;
-  total: number;
-  due: number;
-}): BadgeState {
+export function badgeState(input: { earned: boolean; known: number; total: number; due: number }): BadgeState {
   if (!input.earned) return 'locked';
   return input.due === 0 && input.known >= input.total ? 'shiny' : 'dull';
 }
 
-export function newlyEarned(
-  lists: { id: string; known: number; total: number }[],
-  earned: string[]
-): string[] {
+export function newlyEarned(lists: { id: string; known: number; total: number }[], earned: string[]): string[] {
   const have = new Set(earned);
   return lists
-    .filter(
-      list => list.total > 0 && list.known >= list.total && !have.has(list.id)
-    )
-    .map(list => list.id);
+    .filter((list) => list.total > 0 && list.known >= list.total && !have.has(list.id))
+    .map((list) => list.id);
 }
 
 // ----- Level-ups -----
@@ -227,7 +213,7 @@ export const LEVEL_UP_RATE = 0.85;
 export function levelSuggestion(
   days: Record<string, DayStats>,
   level: number,
-  maxLevel: number
+  maxLevel: number,
 ): { next: number; answers: number; correct: number } | null {
   let answers = 0;
   let correct = 0;
@@ -236,7 +222,5 @@ export function levelSuggestion(
     correct += day.levelCorrect[String(level)] ?? 0;
   }
   if (level >= maxLevel || answers < LEVEL_UP_ANSWERS) return null;
-  return correct / answers >= LEVEL_UP_RATE
-    ? { next: level + 1, answers, correct }
-    : null;
+  return correct / answers >= LEVEL_UP_RATE ? { next: level + 1, answers, correct } : null;
 }

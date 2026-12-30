@@ -1,20 +1,8 @@
 import { deleteUser, type User } from 'firebase/auth';
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  query,
-  where,
-} from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import type { Account } from '@/lib/accounts';
-import {
-  accountExportFilename,
-  accountExportJson,
-  buildAccountExport,
-} from '@/lib/accountExport';
+import { accountExportFilename, accountExportJson, buildAccountExport } from '@/lib/accountExport';
 import { downloadBlob } from '@/lib/downloadFile';
 import type { Deck, Material, ProgressMap } from '@/types';
 
@@ -28,10 +16,8 @@ const LINKS = 'sanasiiliLinks';
 const CHEERS = 'sanasiiliCheers';
 
 async function loadDecks(owner: string): Promise<Deck[]> {
-  const snap = await getDocs(
-    query(collection(db, DECKS), where('owner', '==', owner))
-  );
-  return snap.docs.map(item => {
+  const snap = await getDocs(query(collection(db, DECKS), where('owner', '==', owner)));
+  return snap.docs.map((item) => {
     const data = item.data();
     return {
       id: item.id,
@@ -43,10 +29,8 @@ async function loadDecks(owner: string): Promise<Deck[]> {
 }
 
 async function loadMaterials(owner: string): Promise<Material[]> {
-  const snap = await getDocs(
-    query(collection(db, MATERIALS), where('owner', '==', owner))
-  );
-  return snap.docs.map(item => {
+  const snap = await getDocs(query(collection(db, MATERIALS), where('owner', '==', owner)));
+  return snap.docs.map((item) => {
     const data = item.data();
     return {
       id: item.id,
@@ -82,24 +66,14 @@ async function loadProgress(email: string): Promise<ProgressMap> {
   return progress;
 }
 
-async function deleteQuery(
-  path: string,
-  field: string,
-  value: string
-): Promise<void> {
-  const snap = await getDocs(
-    query(collection(db, path), where(field, '==', value))
-  );
-  await Promise.all(snap.docs.map(item => deleteDoc(item.ref)));
+async function deleteQuery(path: string, field: string, value: string): Promise<void> {
+  const snap = await getDocs(query(collection(db, path), where(field, '==', value)));
+  await Promise.all(snap.docs.map((item) => deleteDoc(item.ref)));
 }
 
-async function deleteSubcollection(
-  parent: string,
-  id: string,
-  child: string
-): Promise<void> {
+async function deleteSubcollection(parent: string, id: string, child: string): Promise<void> {
   const snap = await getDocs(collection(db, parent, id, child));
-  await Promise.all(snap.docs.map(item => deleteDoc(item.ref)));
+  await Promise.all(snap.docs.map((item) => deleteDoc(item.ref)));
 }
 
 /** Downloads the signed-in user's decks, materials and progress as JSON. */
@@ -114,7 +88,7 @@ export async function exportAccountData(account: Account): Promise<number> {
     new Blob([accountExportJson(payload)], {
       type: 'application/json;charset=utf-8',
     }),
-    accountExportFilename(account.email)
+    accountExportFilename(account.email),
   );
   return decks.length + materials.length;
 }
@@ -123,10 +97,7 @@ export async function exportAccountData(account: Account): Promise<number> {
  * Removes the signed-in user's Sanasiili data and Firebase account.
  * A parent does not delete a child's lists; those stay with the child.
  */
-export async function deleteAccountData(
-  user: User,
-  account: Account
-): Promise<void> {
+export async function deleteAccountData(user: User, account: Account): Promise<void> {
   const email = account.email;
   await deleteQuery(DECKS, 'owner', email);
   await deleteQuery(MATERIALS, 'owner', email);
@@ -137,11 +108,11 @@ export async function deleteAccountData(
   await deleteSubcollection(PROGRESS, email, 'cards');
   await deleteSubcollection(ACTIVITY, email, 'days');
   await Promise.all(
-    [PROGRESS, SETTINGS, ACTIVITY, ACCOUNTS].map(async path => {
+    [PROGRESS, SETTINGS, ACTIVITY, ACCOUNTS].map(async (path) => {
       const ref = doc(db, path, email);
       const snap = await getDoc(ref);
       if (snap.exists()) await deleteDoc(ref);
-    })
+    }),
   );
   await deleteUser(user);
 }

@@ -12,13 +12,9 @@ export function planDailyTask(input: {
   level: number;
   now: number;
 }): DailyTaskPlan {
-  const cardPool = input.decks.flatMap(deck =>
-    deck.cards.map(card => ({ ...card, deckId: deck.id }))
-  );
-  const deckIds = [...new Set(cardPool.map(card => card.deckId))];
-  const materialIds = input.materials
-    .filter(item => item.pieces.length > 0)
-    .map(item => item.id);
+  const cardPool = input.decks.flatMap((deck) => deck.cards.map((card) => ({ ...card, deckId: deck.id })));
+  const deckIds = [...new Set(cardPool.map((card) => card.deckId))];
+  const materialIds = input.materials.filter((item) => item.pieces.length > 0).map((item) => item.id);
 
   if (input.id === 'review' || input.id === 'answers' || input.id === 'fresh') {
     if (deckIds.length === 0) return { kind: 'skip' };

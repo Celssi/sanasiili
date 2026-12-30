@@ -14,22 +14,14 @@ export function ThemeChoice() {
   const { theme, setTheme } = useTheme();
   return (
     <Menu.ItemGroup>
-      <Menu.ItemGroupLabel fontSize="xs" color="fg.muted" fontWeight="normal">
+      <Menu.ItemGroupLabel fontSize='xs' color='fg.muted' fontWeight='normal'>
         Teema
       </Menu.ItemGroupLabel>
-      <Menu.RadioItemGroup
-        value={theme ?? 'system'}
-        onValueChange={details => setTheme(details.value)}
-      >
-        {THEME_OPTIONS.map(option => (
-          <Menu.RadioItem
-            key={option.value}
-            value={option.value}
-            borderRadius="lg"
-            cursor="pointer"
-          >
+      <Menu.RadioItemGroup value={theme ?? 'system'} onValueChange={(details) => setTheme(details.value)}>
+        {THEME_OPTIONS.map((option) => (
+          <Menu.RadioItem key={option.value} value={option.value} borderRadius='lg' cursor='pointer'>
             {option.icon}
-            <Box flex="1">{option.label}</Box>
+            <Box flex='1'>{option.label}</Box>
             <Menu.ItemIndicator />
           </Menu.RadioItem>
         ))}

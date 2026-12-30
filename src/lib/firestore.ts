@@ -14,22 +14,8 @@ import {
 import { db } from '@/lib/firebase';
 import { applyResult, emptyStats, isDue } from '@/lib/scheduling';
 import { DEFAULT_LEVEL, isLevelId } from '@/lib/levels';
-import {
-  dayKey,
-  DEFAULT_WEEKLY_GOAL,
-  type Achievements,
-  type ActivityKind,
-  type DayStats,
-} from '@/lib/gamification';
-import type {
-  Material,
-  Piece,
-  Card,
-  Deck,
-  Direction,
-  DirectionStats,
-  ProgressMap,
-} from '@/types';
+import { dayKey, DEFAULT_WEEKLY_GOAL, type Achievements, type ActivityKind, type DayStats } from '@/lib/gamification';
+import type { Material, Piece, Card, Deck, Direction, DirectionStats, ProgressMap } from '@/types';
 
 const DECKS = 'sanasiiliDecks';
 const PROGRESS = 'sanasiiliProgress';
@@ -41,19 +27,12 @@ const ACTIVITY = 'sanasiiliActivity';
  * Answers saved before per-direction timestamps fall back to the card's
  * `updatedAt`, so old streaks start to fade from their last answer.
  */
-function asStats(
-  value: unknown,
-  fallbackMillis: number | null
-): DirectionStats {
+function asStats(value: unknown, fallbackMillis: number | null): DirectionStats {
   if (!value || typeof value !== 'object') return emptyStats();
   const stats = value as Partial<DirectionStats>;
   const streak = typeof stats.streak === 'number' ? stats.streak : 0;
   const lastCorrectAt =
-    typeof stats.lastCorrectAt === 'number'
-      ? stats.lastCorrectAt
-      : streak > 0
-        ? fallbackMillis
-        : null;
+    typeof stats.lastCorrectAt === 'number' ? stats.lastCorrectAt : streak > 0 ? fallbackMillis : null;
   return {
     correct: typeof stats.correct === 'number' ? stats.correct : 0,
     incorrect: typeof stats.incorrect === 'number' ? stats.incorrect : 0,
@@ -69,7 +48,7 @@ function millisOf(value: unknown): number | null {
 
 function asCards(value: unknown): Card[] {
   if (!Array.isArray(value)) return [];
-  return value.flatMap(item => {
+  return value.flatMap((item) => {
     if (!item || typeof item !== 'object') return [];
     const card = item as Partial<Card>;
     if (!card.id || !card.a || !card.b) return [];
@@ -80,9 +59,7 @@ function asCards(value: unknown): Card[] {
 function updatedMillis(data: DocumentData): number {
   const value = data.updatedAt as { toMillis?: () => number } | undefined;
   // Pending server timestamps are null locally; treat them as newest.
-  return typeof value?.toMillis === 'function'
-    ? value.toMillis()
-    : Number.MAX_SAFE_INTEGER;
+  return typeof value?.toMillis === 'function' ? value.toMillis() : Number.MAX_SAFE_INTEGER;
 }
 
 function toDeck(id: string, data: DocumentData): Deck {
@@ -95,23 +72,16 @@ function toDeck(id: string, data: DocumentData): Deck {
 }
 
 /** Decks owned by `owner`, newest first. */
-export function subscribeDecks(
-  owner: string,
-  onData: (decks: Deck[]) => void,
-  onError: (error: Error) => void
-) {
+export function subscribeDecks(owner: string, onData: (decks: Deck[]) => void, onError: (error: Error) => void) {
   // Sorted on the client so the query needs no composite index.
   const decksQuery = query(collection(db, DECKS), where('owner', '==', owner));
   return onSnapshot(
     decksQuery,
-    snapshot => {
-      const sorted = [...snapshot.docs].sort(
-        (left, right) =>
-          updatedMillis(right.data()) - updatedMillis(left.data())
-      );
-      onData(sorted.map(item => toDeck(item.id, item.data())));
+    (snapshot) => {
+      const sorted = [...snapshot.docs].sort((left, right) => updatedMillis(right.data()) - updatedMillis(left.data()));
+      onData(sorted.map((item) => toDeck(item.id, item.data())));
     },
-    error => onError(error)
+    (error) => onError(error),
   );
 }
 
@@ -135,7 +105,7 @@ export async function saveDeck(input: {
       updatedBy: input.email,
       ...(creating ? { owner: input.owner, createdAt: serverTimestamp() } : {}),
     },
-    { merge: true }
+    { merge: true },
   );
   return id;
 }
@@ -147,11 +117,11 @@ export async function deleteDeck(id: string): Promise<void> {
 export function subscribeProgress(
   email: string,
   onData: (progress: ProgressMap) => void,
-  onError: (error: Error) => void
+  onError: (error: Error) => void,
 ) {
   return onSnapshot(
     collection(db, PROGRESS, email, 'cards'),
-    snapshot => {
+    (snapshot) => {
       const progress: ProgressMap = {};
       for (const item of snapshot.docs) {
         const data = item.data();
@@ -164,7 +134,7 @@ export function subscribeProgress(
       }
       onData(progress);
     },
-    error => onError(error)
+    (error) => onError(error),
   );
 }
 
@@ -211,7 +181,7 @@ export async function recordAnswer(input: {
 }): Promise<void> {
   const ref = doc(db, PROGRESS, input.email, 'cards', input.cardId);
   const now = Date.now();
-  const before = await runTransaction(db, async transaction => {
+  const before = await runTransaction(db, async (transaction) => {
     const snapshot = await transaction.get(ref);
     const data = snapshot.exists() ? snapshot.data() : {};
     const updated = millisOf(data.updatedAt);
@@ -235,16 +205,12 @@ export async function recordAnswer(input: {
       fresh: before.correct + before.incorrect === 0,
       level: input.level,
     }),
-    { merge: true }
-  ).catch(err => console.warn('Activity not saved', err));
+    { merge: true },
+  ).catch((err) => console.warn('Activity not saved', err));
 }
 
 /** Logs a sentence answer, which has no card progress of its own. */
-export async function recordSentence(input: {
-  email: string;
-  correct: boolean;
-  level: number;
-}): Promise<void> {
+export async function recordSentence(input: { email: string; correct: boolean; level: number }): Promise<void> {
   await setDoc(
     dayRef(input.email),
     dayCounters({
@@ -252,7 +218,7 @@ export async function recordSentence(input: {
       kind: 'sentences',
       level: input.level,
     }),
-    { merge: true }
+    { merge: true },
   );
 }
 
@@ -263,10 +229,7 @@ function asCount(value: unknown): number {
 function asCountMap(value: unknown): Record<string, number> {
   if (!value || typeof value !== 'object') return {};
   return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>).map(([key, count]) => [
-      key,
-      asCount(count),
-    ])
+    Object.entries(value as Record<string, unknown>).map(([key, count]) => [key, asCount(count)]),
   );
 }
 
@@ -275,16 +238,13 @@ export function subscribeDays(
   email: string,
   days: number,
   onData: (days: Record<string, DayStats>) => void,
-  onError: (error: Error) => void
+  onError: (error: Error) => void,
 ) {
   const since = new Date();
   since.setDate(since.getDate() - days);
   return onSnapshot(
-    query(
-      collection(db, ACTIVITY, email, 'days'),
-      where('date', '>=', dayKey(since))
-    ),
-    snapshot => {
+    query(collection(db, ACTIVITY, email, 'days'), where('date', '>=', dayKey(since))),
+    (snapshot) => {
       const result: Record<string, DayStats> = {};
       for (const item of snapshot.docs) {
         const data = item.data();
@@ -302,7 +262,7 @@ export function subscribeDays(
       }
       onData(result);
     },
-    error => onError(error)
+    (error) => onError(error),
   );
 }
 
@@ -310,19 +270,16 @@ export function subscribeDays(
 export function subscribeAchievements(
   email: string,
   onData: (achievements: Achievements) => void,
-  onError: (error: Error) => void
+  onError: (error: Error) => void,
 ) {
   return onSnapshot(
     doc(db, ACTIVITY, email),
-    snapshot => {
+    (snapshot) => {
       const data = snapshot.data() ?? {};
-      const badges =
-        data.badges && typeof data.badges === 'object'
-          ? Object.keys(data.badges as object)
-          : [];
+      const badges = data.badges && typeof data.badges === 'object' ? Object.keys(data.badges as object) : [];
       onData({ bestKnown: asCount(data.bestKnown), badges });
     },
-    error => onError(error)
+    (error) => onError(error),
   );
 }
 
@@ -337,14 +294,12 @@ export async function saveAchievements(input: {
       ...(input.bestKnown !== undefined ? { bestKnown: input.bestKnown } : {}),
       ...(input.newBadges?.length
         ? {
-            badges: Object.fromEntries(
-              input.newBadges.map(id => [id, serverTimestamp()])
-            ),
+            badges: Object.fromEntries(input.newBadges.map((id) => [id, serverTimestamp()])),
           }
         : {}),
       updatedAt: serverTimestamp(),
     },
-    { merge: true }
+    { merge: true },
   );
 }
 
@@ -354,23 +309,20 @@ export type LearnerSettings = { level: number; weeklyGoal: number };
 export function subscribeSettings(
   email: string,
   onData: (settings: LearnerSettings) => void,
-  onError: (error: Error) => void
+  onError: (error: Error) => void,
 ) {
   return onSnapshot(
     doc(db, SETTINGS, email),
-    snapshot => {
+    (snapshot) => {
       const data = snapshot.data() ?? {};
       const level: unknown = data.sentenceLevel;
       const goal: unknown = data.weeklyGoal;
       onData({
         level: isLevelId(level) ? level : DEFAULT_LEVEL,
-        weeklyGoal:
-          typeof goal === 'number' && goal >= 1 && goal <= 7
-            ? goal
-            : DEFAULT_WEEKLY_GOAL,
+        weeklyGoal: typeof goal === 'number' && goal >= 1 && goal <= 7 ? goal : DEFAULT_WEEKLY_GOAL,
       });
     },
-    error => onError(error)
+    (error) => onError(error),
   );
 }
 
@@ -384,13 +336,11 @@ export async function saveSettings(input: {
     doc(db, SETTINGS, input.learner),
     {
       ...(input.level !== undefined ? { sentenceLevel: input.level } : {}),
-      ...(input.weeklyGoal !== undefined
-        ? { weeklyGoal: input.weeklyGoal }
-        : {}),
+      ...(input.weeklyGoal !== undefined ? { weeklyGoal: input.weeklyGoal } : {}),
       updatedAt: serverTimestamp(),
       updatedBy: input.email,
     },
-    { merge: true }
+    { merge: true },
   );
 }
 
@@ -398,7 +348,7 @@ const PIECE_KINDS = new Set(['fact', 'concept', 'skill']);
 
 function asPieces(value: unknown): Piece[] {
   if (!Array.isArray(value)) return [];
-  return value.flatMap(item => {
+  return value.flatMap((item) => {
     if (!item || typeof item !== 'object') return [];
     const piece = item as Partial<Piece>;
     if (!piece.id || !piece.text || !PIECE_KINDS.has(piece.kind ?? '')) {
@@ -429,22 +379,16 @@ function toMaterial(id: string, data: DocumentData): Material {
 export function subscribeMaterials(
   owner: string,
   onData: (materials: Material[]) => void,
-  onError: (error: Error) => void
+  onError: (error: Error) => void,
 ) {
-  const materialsQuery = query(
-    collection(db, MATERIALS),
-    where('owner', '==', owner)
-  );
+  const materialsQuery = query(collection(db, MATERIALS), where('owner', '==', owner));
   return onSnapshot(
     materialsQuery,
-    snapshot => {
-      const sorted = [...snapshot.docs].sort(
-        (left, right) =>
-          updatedMillis(right.data()) - updatedMillis(left.data())
-      );
-      onData(sorted.map(item => toMaterial(item.id, item.data())));
+    (snapshot) => {
+      const sorted = [...snapshot.docs].sort((left, right) => updatedMillis(right.data()) - updatedMillis(left.data()));
+      onData(sorted.map((item) => toMaterial(item.id, item.data())));
     },
-    error => onError(error)
+    (error) => onError(error),
   );
 }
 
@@ -470,7 +414,7 @@ export async function saveMaterial(input: {
       updatedBy: input.email,
       ...(creating ? { owner: input.owner, createdAt: serverTimestamp() } : {}),
     },
-    { merge: true }
+    { merge: true },
   );
   return id;
 }

@@ -1,22 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Box,
-  Button,
-  HStack,
-  Spinner,
-  Text,
-  Textarea,
-  VStack,
-} from '@chakra-ui/react';
+import { Box, Button, HStack, Spinner, Text, Textarea, VStack } from '@chakra-ui/react';
 import { LuCheck, LuSparkles, LuX } from 'react-icons/lu';
-import {
-  sampleWords,
-  type ApplyGrade,
-  type ApplyItem,
-  type SentenceLanguage,
-} from '@/lib/application';
+import { sampleWords, type ApplyGrade, type ApplyItem, type SentenceLanguage } from '@/lib/application';
 import { fetchGrade, fetchSentences } from '@/lib/applyClient';
 import { PageHeader, Panel, ProgressBar } from '@/components/ui/layout';
 import { RoundSummary, type Counts } from '@/components/RoundSummary';
@@ -34,35 +21,34 @@ function errorText(error: unknown) {
 function GradeResult({ grade, item }: { grade: ApplyGrade; item: ApplyItem }) {
   const tone = grade.correct ? 'green' : 'red';
   const showReference =
-    grade.suggestion.trim().toLocaleLowerCase('fi') !==
-    item.reference.trim().toLocaleLowerCase('fi');
+    grade.suggestion.trim().toLocaleLowerCase('fi') !== item.reference.trim().toLocaleLowerCase('fi');
   return (
     <Box
       bg={`${tone}.subtle`}
-      borderWidth="1px"
+      borderWidth='1px'
       borderColor={`${tone}.muted`}
-      borderRadius="2xl"
+      borderRadius='2xl'
       px={4}
       py={3.5}
-      role="status"
+      role='status'
     >
-      <HStack gap={2} color={`${tone}.fg`} fontWeight="semibold" mb={1}>
+      <HStack gap={2} color={`${tone}.fg`} fontWeight='semibold' mb={1}>
         {grade.correct ? <LuCheck /> : <LuX />}
         <Text>{grade.correct ? 'Oikein!' : 'Ei ihan'}</Text>
       </HStack>
       <Text>{grade.feedback}</Text>
-      <Text fontSize="sm" color="fg.muted" mt={2.5}>
+      <Text fontSize='sm' color='fg.muted' mt={2.5}>
         {grade.correct ? 'Myös näin' : 'Oikea käännös'}
       </Text>
-      <Text fontWeight="medium" overflowWrap="anywhere">
+      <Text fontWeight='medium' overflowWrap='anywhere'>
         {grade.suggestion}
       </Text>
       {showReference ? (
-        <Text fontSize="sm" color="fg.muted" mt={1.5} overflowWrap="anywhere">
+        <Text fontSize='sm' color='fg.muted' mt={1.5} overflowWrap='anywhere'>
           Mallikäännös: {item.reference}
         </Text>
       ) : null}
-      <Text fontSize="sm" color="fg.muted" mt={1.5}>
+      <Text fontSize='sm' color='fg.muted' mt={1.5}>
         Kortin sana: {item.a} = {item.b}
       </Text>
     </Box>
@@ -71,11 +57,11 @@ function GradeResult({ grade, item }: { grade: ApplyGrade; item: ApplyItem }) {
 
 function LoadingSentences({ count }: { count: number }) {
   return (
-    <Panel px={6} py={12} textAlign="center">
+    <Panel px={6} py={12} textAlign='center'>
       <VStack gap={3}>
-        <Spinner color="orange.solid" size="lg" />
-        <Text fontWeight="semibold">Gemini kirjoittaa lauseita</Text>
-        <Text color="fg.muted" fontSize="sm">
+        <Spinner color='orange.solid' size='lg' />
+        <Text fontWeight='semibold'>Gemini kirjoittaa lauseita</Text>
+        <Text color='fg.muted' fontSize='sm'>
           {count} sanaa, tämä vie hetken.
         </Text>
       </VStack>
@@ -114,7 +100,7 @@ export function ApplySession({
       onResult={onResult}
       onExit={onExit}
       onRestart={() => {
-        setRound(current => current + 1);
+        setRound((current) => current + 1);
         window.scrollTo({ top: 0 });
       }}
     />
@@ -141,12 +127,11 @@ function ApplyRound({
   onRestart: () => void;
 }) {
   // Words are drawn once per round, so deck updates do not reshuffle them.
+  // oxlint-disable-next-line react/hook-use-state -- words are drawn once per round; setter unused by design
   const [words] = useState(() => {
     const selected = new Set(selectedIds);
-    const cards = decks
-      .filter(deck => selected.has(deck.id))
-      .flatMap(deck => deck.cards);
-    return sampleWords(cards, count, Math.random).map(card => ({
+    const cards = decks.filter((deck) => selected.has(deck.id)).flatMap((deck) => deck.cards);
+    return sampleWords(cards, count, Math.random).map((card) => ({
       cardId: card.id,
       a: card.a,
       b: card.b,
@@ -161,18 +146,18 @@ function ApplyRound({
   const [gradeError, setGradeError] = useState<string | null>(null);
   const [counts, setCounts] = useState<Counts>({ correct: 0, incorrect: 0 });
   const [finished, setFinished] = useState(false);
-  const missed = useRef<{ key: string; prompt: string; answer: string }[]>([]);
+  const [missed, setMissed] = useState<{ key: string; prompt: string; answer: string }[]>([]);
   const nextRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let active = true;
     fetchSentences(words, language, level).then(
-      result => {
+      (result) => {
         if (active) setLoad({ state: 'ready', ...result });
       },
       (error: unknown) => {
         if (active) setLoad({ state: 'error', message: errorText(error) });
-      }
+      },
     );
     return () => {
       active = false;
@@ -188,19 +173,13 @@ function ApplyRound({
   const answered = counts.correct + counts.incorrect;
   const instruction = useMemo(() => {
     if (!item || load.state !== 'ready') return '';
-    return item.language === 'fi'
-      ? `Käännä ${load.foreignTranslative}`
-      : 'Käännä suomeksi';
+    return item.language === 'fi' ? `Käännä ${load.foreignTranslative}` : 'Käännä suomeksi';
   }, [item, load]);
 
   if (load.state === 'loading') {
     return (
-      <VStack align="stretch" gap={5} maxW="xl" mx="auto" w="full">
-        <PageHeader
-          title="Lauseet"
-          onBack={() => onExit(null)}
-          backLabel="Lopeta"
-        />
+      <VStack align='stretch' gap={5} maxW='xl' mx='auto' w='full'>
+        <PageHeader title='Lauseet' onBack={() => onExit(null)} backLabel='Lopeta' />
         <LoadingSentences count={words.length} />
       </VStack>
     );
@@ -208,21 +187,17 @@ function ApplyRound({
 
   if (load.state === 'error') {
     return (
-      <VStack align="stretch" gap={5} maxW="xl" mx="auto" w="full">
-        <PageHeader
-          title="Lauseita ei saatu"
-          subtitle={load.message}
-          onBack={() => onExit(null)}
-        />
+      <VStack align='stretch' gap={5} maxW='xl' mx='auto' w='full'>
+        <PageHeader title='Lauseita ei saatu' subtitle={load.message} onBack={() => onExit(null)} />
         <Button
-          colorPalette="orange"
-          borderRadius="full"
-          minH="52px"
-          alignSelf="flex-start"
+          colorPalette='orange'
+          borderRadius='full'
+          minH='52px'
+          alignSelf='flex-start'
           px={8}
           onClick={() => {
             setLoad({ state: 'loading' });
-            setAttempt(current => current + 1);
+            setAttempt((current) => current + 1);
           }}
         >
           Yritä uudelleen
@@ -234,9 +209,9 @@ function ApplyRound({
   if (finished || !item) {
     return (
       <RoundSummary
-        title="Lauseet käyty"
+        title='Lauseet käyty'
         counts={counts}
-        missed={missed.current}
+        missed={missed}
         onRestart={onRestart}
         onDone={() => onExit(null)}
       />
@@ -252,19 +227,19 @@ function ApplyRound({
       const result = await fetchGrade(item, answer, level);
       setGrade(result);
       onResult(result.correct);
-      setCounts(current => ({
+      setCounts((current) => ({
         correct: current.correct + (result.correct ? 1 : 0),
         incorrect: current.incorrect + (result.correct ? 0 : 1),
       }));
       if (!result.correct) {
-        missed.current = [
-          ...missed.current,
+        setMissed((current) => [
+          ...current,
           {
             key: item.cardId,
             prompt: item.sentence,
             answer: result.suggestion,
           },
-        ];
+        ]);
       }
     } catch (error) {
       setGradeError(errorText(error));
@@ -286,52 +261,52 @@ function ApplyRound({
   };
 
   return (
-    <VStack align="stretch" gap={4} maxW="xl" mx="auto" w="full">
-      <HStack justify="space-between" gap={3}>
+    <VStack align='stretch' gap={4} maxW='xl' mx='auto' w='full'>
+      <HStack justify='space-between' gap={3}>
         <Button
-          variant="ghost"
-          size="sm"
-          borderRadius="full"
+          variant='ghost'
+          size='sm'
+          borderRadius='full'
           ml={-3}
-          color="fg.muted"
+          color='fg.muted'
           onClick={() => onExit(answered > 0 ? counts : null)}
         >
           <LuX />
           Lopeta
         </Button>
-        <Text fontSize="sm" color="fg.muted" fontVariantNumeric="tabular-nums">
+        <Text fontSize='sm' color='fg.muted' fontVariantNumeric='tabular-nums'>
           {counts.correct} oikein · {counts.incorrect} väärin
         </Text>
       </HStack>
       <Box>
-        <HStack justify="space-between" fontSize="sm" mb={1.5}>
-          <Text color="fg.muted">Lause</Text>
-          <Text fontWeight="medium" fontVariantNumeric="tabular-nums">
+        <HStack justify='space-between' fontSize='sm' mb={1.5}>
+          <Text color='fg.muted'>Lause</Text>
+          <Text fontWeight='medium' fontVariantNumeric='tabular-nums'>
             {index + 1}/{items.length}
           </Text>
         </HStack>
         <ProgressBar value={answered} max={items.length} />
       </Box>
-      <Panel px={{ base: 5, md: 7 }} py={{ base: 6, md: 8 }} shadow="raised">
-        <HStack gap={1.5} color="orange.fg" fontSize="sm" fontWeight="medium">
+      <Panel px={{ base: 5, md: 7 }} py={{ base: 6, md: 8 }} shadow='raised'>
+        <HStack gap={1.5} color='orange.fg' fontSize='sm' fontWeight='medium'>
           <LuSparkles />
           <Text>{instruction}</Text>
         </HStack>
         <Text
           fontSize={{ base: 'xl', md: '2xl' }}
-          fontWeight="semibold"
-          lineHeight="1.35"
+          fontWeight='semibold'
+          lineHeight='1.35'
           mt={3}
-          overflowWrap="anywhere"
+          overflowWrap='anywhere'
         >
           {item.sentence}
         </Text>
       </Panel>
       <VStack
-        as="form"
-        align="stretch"
+        as='form'
+        align='stretch'
         gap={3}
-        onSubmit={event => {
+        onSubmit={(event) => {
           event.preventDefault();
           if (grade) next();
           else void check();
@@ -339,55 +314,47 @@ function ApplyRound({
       >
         <Textarea
           value={draft}
-          onChange={event => setDraft(event.target.value)}
-          onKeyDown={event => {
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey) {
               event.preventDefault();
               if (!grade) void check();
             }
           }}
-          placeholder="Kirjoita käännös"
-          aria-label="Käännös"
+          placeholder='Kirjoita käännös'
+          aria-label='Käännös'
           rows={2}
           autoresize
           maxLength={400}
           readOnly={grade !== null}
-          autoFocus
-          autoComplete="off"
-          autoCorrect="off"
+          autoComplete='off'
+          autoCorrect='off'
           spellCheck={false}
-          bg="bg.panel"
-          borderRadius="xl"
-          fontSize="lg"
+          bg='bg.panel'
+          borderRadius='xl'
+          fontSize='lg'
           px={4}
           py={3}
         />
         {gradeError ? (
-          <Text role="alert" color="red.fg" fontSize="sm">
+          <Text role='alert' color='red.fg' fontSize='sm'>
             {gradeError}
           </Text>
         ) : null}
         {grade ? <GradeResult grade={grade} item={item} /> : null}
         {grade ? (
-          <Button
-            ref={nextRef}
-            type="submit"
-            colorPalette="orange"
-            borderRadius="full"
-            minH="56px"
-            fontSize="md"
-          >
+          <Button ref={nextRef} type='submit' colorPalette='orange' borderRadius='full' minH='56px' fontSize='md'>
             {index + 1 >= items.length ? 'Katso tulokset' : 'Seuraava'}
           </Button>
         ) : (
           <Button
-            type="submit"
-            colorPalette="orange"
-            borderRadius="full"
-            minH="56px"
-            fontSize="md"
+            type='submit'
+            colorPalette='orange'
+            borderRadius='full'
+            minH='56px'
+            fontSize='md'
             loading={grading}
-            loadingText="Gemini arvioi"
+            loadingText='Gemini arvioi'
             disabled={!draft.trim()}
           >
             Tarkista

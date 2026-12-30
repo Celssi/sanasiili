@@ -41,9 +41,7 @@ function toAccount(email: string, data: DocumentData): Account {
     email,
     role: data.role === 'parent' ? 'parent' : 'child',
     name: typeof data.name === 'string' ? data.name : '',
-    parents: Array.isArray(data.parents)
-      ? data.parents.filter((item: unknown) => typeof item === 'string')
-      : [],
+    parents: Array.isArray(data.parents) ? data.parents.filter((item: unknown) => typeof item === 'string') : [],
   };
 }
 
@@ -61,13 +59,12 @@ function toLink(id: string, data: DocumentData): Link {
 export function subscribeAccount(
   email: string,
   onData: (account: Account | null) => void,
-  onError: (error: Error) => void
+  onError: (error: Error) => void,
 ) {
   return onSnapshot(
     doc(db, ACCOUNTS, email),
-    snapshot =>
-      onData(snapshot.exists() ? toAccount(email, snapshot.data()) : null),
-    error => onError(error)
+    (snapshot) => onData(snapshot.exists() ? toAccount(email, snapshot.data()) : null),
+    (error) => onError(error),
   );
 }
 
@@ -76,15 +73,15 @@ export function subscribeLinks(
   email: string,
   as: 'parent' | 'child',
   onData: (links: Link[]) => void,
-  onError: (error: Error) => void
+  onError: (error: Error) => void,
 ) {
   const linksQuery = query(collection(db, LINKS), where(as, '==', email));
   const toLinks = (docs: { id: string; data: () => DocumentData }[]) =>
-    docs.map(item => toLink(item.id, item.data()));
+    docs.map((item) => toLink(item.id, item.data()));
   return onSnapshot(
     linksQuery,
-    snapshot => onData(toLinks(snapshot.docs)),
-    error => onError(error)
+    (snapshot) => onData(toLinks(snapshot.docs)),
+    (error) => onError(error),
   );
 }
 
@@ -124,7 +121,7 @@ export async function updateParents(account: Account, next: string[]) {
   });
   const before = new Set(account.parents);
   const after = new Set(next);
-  for (const parent of next.filter(item => !before.has(item))) {
+  for (const parent of next.filter((item) => !before.has(item))) {
     batch.set(doc(db, LINKS, linkId(account.email, parent)), {
       child: account.email,
       parent,
@@ -133,7 +130,7 @@ export async function updateParents(account: Account, next: string[]) {
       createdAt: serverTimestamp(),
     });
   }
-  for (const parent of account.parents.filter(item => !after.has(item))) {
+  for (const parent of account.parents.filter((item) => !after.has(item))) {
     batch.delete(doc(db, LINKS, linkId(account.email, parent)));
   }
   await batch.commit();

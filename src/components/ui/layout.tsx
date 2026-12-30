@@ -1,14 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import {
-  Box,
-  Button,
-  Flex,
-  Heading,
-  Text,
-  type BoxProps,
-} from '@chakra-ui/react';
+import { Box, Button, Flex, Heading, Text, type BoxProps } from '@chakra-ui/react';
 import { LuArrowLeft } from 'react-icons/lu';
 
 export function PageHeader({
@@ -27,38 +20,30 @@ export function PageHeader({
   return (
     <Box>
       {onBack ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          borderRadius="full"
-          ml={-3}
-          mb={2}
-          color="fg.muted"
-          onClick={onBack}
-        >
+        <Button variant='ghost' size='sm' borderRadius='full' ml={-3} mb={2} color='fg.muted' onClick={onBack}>
           <LuArrowLeft />
           {backLabel}
         </Button>
       ) : null}
       <Flex
         direction={{ base: 'column', sm: 'row' }}
-        justify="space-between"
+        justify='space-between'
         align={{ base: 'stretch', sm: 'flex-end' }}
         gap={3}
       >
         <Box minW={0}>
           <Heading
-            as="h1"
+            as='h1'
             fontSize={{ base: '2xl', md: '3xl' }}
-            lineHeight="1.15"
-            letterSpacing="-0.03em"
-            fontWeight="semibold"
-            overflowWrap="anywhere"
+            lineHeight='1.15'
+            letterSpacing='-0.03em'
+            fontWeight='semibold'
+            overflowWrap='anywhere'
           >
             {title}
           </Heading>
           {subtitle ? (
-            <Text color="fg.muted" mt={1.5}>
+            <Text color='fg.muted' mt={1.5}>
               {subtitle}
             </Text>
           ) : null}
@@ -70,51 +55,27 @@ export function PageHeader({
 }
 
 export function Panel(props: BoxProps) {
-  return (
-    <Box
-      bg="bg.panel"
-      borderWidth="1px"
-      borderColor="border"
-      borderRadius="2xl"
-      shadow="card"
-      {...props}
-    />
-  );
+  return <Box bg='bg.panel' borderWidth='1px' borderColor='border' borderRadius='2xl' shadow='card' {...props} />;
 }
 
-export function StatTile({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: ReactNode;
-  hint?: string;
-}) {
+export function StatTile({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
-    <Box
-      bg="bg.panel"
-      borderWidth="1px"
-      borderColor="border"
-      borderRadius="xl"
-      px={4}
-      py={3}
-    >
-      <Text fontSize="xs" color="fg.muted" fontWeight="medium">
+    <Box bg='bg.panel' borderWidth='1px' borderColor='border' borderRadius='xl' px={4} py={3}>
+      <Text fontSize='xs' color='fg.muted' fontWeight='medium'>
         {label}
       </Text>
       <Text
-        fontSize="2xl"
-        fontWeight="semibold"
-        letterSpacing="-0.02em"
-        lineHeight="1.2"
+        fontSize='2xl'
+        fontWeight='semibold'
+        letterSpacing='-0.02em'
+        lineHeight='1.2'
         mt={0.5}
-        fontVariantNumeric="tabular-nums"
+        fontVariantNumeric='tabular-nums'
       >
         {value}
       </Text>
       {hint ? (
-        <Text fontSize="xs" color="fg.subtle" mt={0.5}>
+        <Text fontSize='xs' color='fg.subtle' mt={0.5}>
           {hint}
         </Text>
       ) : null}
@@ -126,22 +87,15 @@ export function StatTile({
  * Action bar that sticks to the bottom of the screen on phones and sits
  * inline on larger screens.
  */
-export function ActionBar({
-  children,
-  alwaysFixed = false,
-}: {
-  children: ReactNode;
-  alwaysFixed?: boolean;
-}) {
+export function ActionBar({ children, alwaysFixed = false }: { children: ReactNode; alwaysFixed?: boolean }) {
   const fixed = alwaysFixed ? 'fixed' : { base: 'fixed', sm: 'static' };
-  const onPhone = <T, U>(phone: T, desktop: U) =>
-    alwaysFixed ? phone : { base: phone, sm: desktop };
+  const onPhone = <T, U>(phone: T, desktop: U) => (alwaysFixed ? phone : { base: phone, sm: desktop });
   return (
     <>
       {/* Spacer so the fixed bar never covers the last content row. */}
       <Box h={onPhone('7rem', 0)} aria-hidden />
       <Box
-        position={fixed as 'fixed'}
+        position={fixed}
         left={0}
         right={0}
         bottom={0}
@@ -152,7 +106,7 @@ export function ActionBar({
         bg={onPhone('bg.glass', 'transparent')}
         backdropFilter={onPhone('blur(12px)', 'none')}
         borderTopWidth={onPhone('1px', 0)}
-        borderColor="border"
+        borderColor='border'
       >
         <Box maxW={onPhone('2xl', 'none')} mx={onPhone('auto', 0)}>
           {children}
@@ -174,21 +128,21 @@ export function ProgressBar({
   const percent = max === 0 ? 0 : Math.round((value / max) * 100);
   return (
     <Box
-      h="6px"
+      h='6px'
       bg={tone === 'green' ? 'green.muted' : 'orange.muted'}
-      borderRadius="full"
-      overflow="hidden"
-      role="progressbar"
+      borderRadius='full'
+      overflow='hidden'
+      role='progressbar'
       aria-valuemin={0}
       aria-valuemax={max}
       aria-valuenow={value}
     >
       <Box
-        h="full"
+        h='full'
         w={`${percent}%`}
         bg={tone === 'green' ? 'green.solid' : 'orange.solid'}
-        borderRadius="full"
-        transition="width 0.4s ease"
+        borderRadius='full'
+        transition='width 0.4s ease'
       />
     </Box>
   );

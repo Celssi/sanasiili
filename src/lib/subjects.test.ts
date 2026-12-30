@@ -4,10 +4,7 @@ import { groupBySubject, normalizeSubject, subjectsOf } from './subjects.ts';
 
 test('normalizeSubject trims, collapses spaces and capitalizes', () => {
   assert.equal(normalizeSubject('  englanti '), 'Englanti');
-  assert.equal(
-    normalizeSubject('äidinkieli  ja kirjallisuus'),
-    'Äidinkieli ja kirjallisuus'
-  );
+  assert.equal(normalizeSubject('äidinkieli  ja kirjallisuus'), 'Äidinkieli ja kirjallisuus');
   assert.equal(normalizeSubject('   '), '');
 });
 

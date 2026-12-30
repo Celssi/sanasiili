@@ -34,11 +34,11 @@ test('a day counts toward the goal after five answers', () => {
       '2026-11-11': day({ answers: 12 }),
     },
     now,
-    2
+    2,
   );
   assert.equal(progress.active, 2);
   assert.equal(progress.met, true);
-  assert.equal(progress.days.find(item => item.today)?.label, 'To');
+  assert.equal(progress.days.find((item) => item.today)?.label, 'To');
   assert.equal(progress.days[6]?.future, true);
 });
 
@@ -70,7 +70,7 @@ test('daily tasks put review first and stay stable for the day', () => {
       hasMaterials: false,
       dateKey: '2026-11-15',
     }),
-    []
+    [],
   );
 });
 
@@ -83,18 +83,9 @@ test('the nest keeps what was earned', () => {
 });
 
 test('badges dull while something fades', () => {
-  assert.equal(
-    badgeState({ earned: false, known: 5, total: 5, due: 0 }),
-    'locked'
-  );
-  assert.equal(
-    badgeState({ earned: true, known: 5, total: 5, due: 0 }),
-    'shiny'
-  );
-  assert.equal(
-    badgeState({ earned: true, known: 4, total: 5, due: 1 }),
-    'dull'
-  );
+  assert.equal(badgeState({ earned: false, known: 5, total: 5, due: 0 }), 'locked');
+  assert.equal(badgeState({ earned: true, known: 5, total: 5, due: 0 }), 'shiny');
+  assert.equal(badgeState({ earned: true, known: 4, total: 5, due: 1 }), 'dull');
   assert.deepEqual(
     newlyEarned(
       [
@@ -102,9 +93,9 @@ test('badges dull while something fades', () => {
         { id: 'b', known: 2, total: 3 },
         { id: 'c', known: 0, total: 0 },
       ],
-      []
+      [],
     ),
-    ['a']
+    ['a'],
   );
 });
 

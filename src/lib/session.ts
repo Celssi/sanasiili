@@ -6,11 +6,7 @@ export const DEFAULT_COUNT = 20;
 export const DEFAULT_MINUTES = 5;
 
 /** A round ends after the last counted answer, or the first one after time is up. */
-export function roundFinished(
-  length: SessionLength,
-  answered: number,
-  timeUp: boolean
-): boolean {
+export function roundFinished(length: SessionLength, answered: number, timeUp: boolean): boolean {
   if (length.kind === 'count') return answered >= length.count;
   if (length.kind === 'time') return timeUp;
   return false;

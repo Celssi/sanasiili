@@ -13,8 +13,8 @@ import { Alert } from '@/components/ui/alert';
 
 function Loading() {
   return (
-    <Center minH="100dvh" bg="bg.canvas">
-      <Spinner color="orange.solid" />
+    <Center minH='100dvh' bg='bg.canvas'>
+      <Spinner color='orange.solid' />
     </Center>
   );
 }
@@ -27,28 +27,21 @@ function AccountGate({ user }: { user: User }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(
-    () =>
-      subscribeAccount(email, setAccount, err =>
-        setError(err.message || 'Tilin lataus epäonnistui.')
-      ),
-    [email]
+    () => subscribeAccount(email, setAccount, (err) => setError(err.message || 'Tilin lataus epäonnistui.')),
+    [email],
   );
 
   if (error) {
     return (
-      <Center minH="100dvh" bg="bg.canvas" px={4}>
-        <Alert status="error" title={error} borderRadius="xl" maxW="md" />
+      <Center minH='100dvh' bg='bg.canvas' px={4}>
+        <Alert status='error' title={error} borderRadius='xl' maxW='md' />
       </Center>
     );
   }
   if (account === undefined) return <Loading />;
   if (account === null) {
     return (
-      <Onboarding
-        email={email}
-        suggestedName={firstName(user.displayName, email)}
-        onSignOut={() => void signOut()}
-      />
+      <Onboarding email={email} suggestedName={firstName(user.displayName, email)} onSignOut={() => void signOut()} />
     );
   }
   return <StudyApp account={account} />;

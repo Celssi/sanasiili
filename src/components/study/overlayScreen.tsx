@@ -30,13 +30,7 @@ export function overlayScreen(input: {
     );
   }
   if (input.familyOpen) {
-    return (
-      <FamilyPage
-        account={input.account}
-        links={input.links}
-        onBack={input.onCloseFamily}
-      />
-    );
+    return <FamilyPage account={input.account} links={input.links} onBack={input.onCloseFamily} />;
   }
   return null;
 }

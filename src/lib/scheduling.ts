@@ -1,11 +1,5 @@
 import { normalizeAnswer } from './answer.ts';
-import type {
-  CardProgress,
-  Direction,
-  DirectionMode,
-  DirectionStats,
-  StudyMode,
-} from '@/types';
+import type { CardProgress, Direction, DirectionMode, DirectionStats, StudyMode } from '@/types';
 
 export type StudyCard = {
   id: string;
@@ -54,10 +48,7 @@ export function isDue(stats: DirectionStats | undefined, now: number): boolean {
 
 export type CardState = 'new' | 'learning' | 'known' | 'due';
 
-export function cardState(
-  progress: CardProgress | undefined,
-  now: number
-): CardState {
+export function cardState(progress: CardProgress | undefined, now: number): CardState {
   const ab = progress?.ab ?? emptyStats();
   const ba = progress?.ba ?? emptyStats();
   if (isDue(ab, now) || isDue(ba, now)) return 'due';
@@ -66,10 +57,7 @@ export function cardState(
   return answered === 0 ? 'new' : 'learning';
 }
 
-export function weightFor(
-  stats: DirectionStats | undefined,
-  now: number
-): number {
+export function weightFor(stats: DirectionStats | undefined, now: number): number {
   if (!stats || stats.correct + stats.incorrect === 0) return UNSEEN_WEIGHT;
   if (stats.streak === 0) return 6 + Math.min(stats.incorrect, 6);
   if (isDue(stats, now)) return DUE_WEIGHT;
@@ -80,11 +68,7 @@ export function weightFor(
  * The cards a review round may ask: the ones whose streak has outlived its
  * hold period, the same way the day's task list counts what is due.
  */
-export function dueCardIds(
-  cards: { id: string }[],
-  progress: Record<string, CardProgress>,
-  now: number
-): Set<string> {
+export function dueCardIds(cards: { id: string }[], progress: Record<string, CardProgress>, now: number): Set<string> {
   const due = new Set<string>();
   for (const card of cards) {
     const state = cardState(progress[card.id], now);
@@ -94,28 +78,18 @@ export function dueCardIds(
 }
 
 /** The cards nobody has ever answered, so a new-words round has a pool. */
-export function unseenCardIds(
-  cards: { id: string }[],
-  progress: Record<string, CardProgress>
-): Set<string> {
+export function unseenCardIds(cards: { id: string }[], progress: Record<string, CardProgress>): Set<string> {
   const unseen = new Set<string>();
   for (const card of cards) {
     const stats = progress[card.id];
     const answered =
-      (stats?.ab.correct ?? 0) +
-      (stats?.ab.incorrect ?? 0) +
-      (stats?.ba.correct ?? 0) +
-      (stats?.ba.incorrect ?? 0);
+      (stats?.ab.correct ?? 0) + (stats?.ab.incorrect ?? 0) + (stats?.ba.correct ?? 0) + (stats?.ba.incorrect ?? 0);
     if (answered === 0) unseen.add(card.id);
   }
   return unseen;
 }
 
-export function applyResult(
-  stats: DirectionStats,
-  correct: boolean,
-  now: number
-): DirectionStats {
+export function applyResult(stats: DirectionStats, correct: boolean, now: number): DirectionStats {
   if (correct) {
     return {
       correct: stats.correct + 1,
@@ -132,10 +106,7 @@ export function applyResult(
   };
 }
 
-export function accuracyPercent(
-  correct: number,
-  incorrect: number
-): number | null {
+export function accuracyPercent(correct: number, incorrect: number): number | null {
   const total = correct + incorrect;
   if (total === 0) return null;
   return Math.round((correct / total) * 100);
@@ -144,7 +115,7 @@ export function accuracyPercent(
 export function deckTotals(
   cards: { id: string }[],
   progress: Record<string, CardProgress>,
-  now: number
+  now: number,
 ): { correct: number; incorrect: number; known: number; due: number } {
   let correct = 0;
   let incorrect = 0;
@@ -167,19 +138,11 @@ function directionsFor(mode: DirectionMode): Direction[] {
   return mode === 'mixed' ? ['ab', 'ba'] : [mode];
 }
 
-export function sides(
-  card: StudyCard,
-  direction: Direction
-): { prompt: string; answer: string } {
-  return direction === 'ab'
-    ? { prompt: card.a, answer: card.b }
-    : { prompt: card.b, answer: card.a };
+export function sides(card: StudyCard, direction: Direction): { prompt: string; answer: string } {
+  return direction === 'ab' ? { prompt: card.a, answer: card.b } : { prompt: card.b, answer: card.a };
 }
 
-export function uniqueWrongAnswers(
-  answers: string[],
-  correct: string
-): string[] {
+export function uniqueWrongAnswers(answers: string[], correct: string): string[] {
   const correctKey = normalizeAnswer(correct);
   const seen = new Set<string>();
   const unique: string[] = [];
@@ -205,14 +168,8 @@ export function shuffle<T>(items: T[], rng: () => number): T[] {
   return copy;
 }
 
-function otherAnswers(
-  cards: StudyCard[],
-  card: StudyCard,
-  direction: Direction
-): string[] {
-  return cards
-    .filter(other => other.id !== card.id)
-    .map(other => sides(other, direction).answer);
+function otherAnswers(cards: StudyCard[], card: StudyCard, direction: Direction): string[] {
+  return cards.filter((other) => other.id !== card.id).map((other) => sides(other, direction).answer);
 }
 
 type Candidate = Weighted<{ card: StudyCard; direction: Direction }>;
@@ -222,17 +179,14 @@ function candidates(
   progress: Record<string, CardProgress>,
   directionMode: DirectionMode,
   studyMode: StudyMode,
-  now: number
+  now: number,
 ): Candidate[] {
   const built: Candidate[] = [];
   for (const card of cards) {
     for (const direction of directionsFor(directionMode)) {
       if (studyMode === 'choice') {
         const answer = sides(card, direction).answer;
-        const wrong = uniqueWrongAnswers(
-          otherAnswers(cards, card, direction),
-          answer
-        );
+        const wrong = uniqueWrongAnswers(otherAnswers(cards, card, direction), answer);
         if (wrong.length < 2) continue;
       }
       const stats = progress[card.id]?.[direction];
@@ -250,31 +204,19 @@ function candidates(
  * Prefer cards not asked yet this round, then avoid the previous card.
  * Each filter is dropped when it would leave nothing to ask.
  */
-function narrowed(
-  pool: Candidate[],
-  avoidCardId: string | undefined,
-  askedCardIds: ReadonlySet<string>
-): Candidate[] {
-  const fresh = pool.filter(entry => !askedCardIds.has(entry.item.card.id));
+function narrowed(pool: Candidate[], avoidCardId: string | undefined, askedCardIds: ReadonlySet<string>): Candidate[] {
+  const fresh = pool.filter((entry) => !askedCardIds.has(entry.item.card.id));
   const base = fresh.length > 0 ? fresh : pool;
   if (!avoidCardId) return base;
-  const withoutRepeat = base.filter(
-    entry => entry.item.card.id !== avoidCardId
-  );
+  const withoutRepeat = base.filter((entry) => entry.item.card.id !== avoidCardId);
   return withoutRepeat.length > 0 ? withoutRepeat : base;
 }
 
-export function choiceAvailable(
-  cards: StudyCard[],
-  directionMode: DirectionMode
-): boolean {
+export function choiceAvailable(cards: StudyCard[], directionMode: DirectionMode): boolean {
   return candidates(cards, {}, directionMode, 'choice', 0).length > 0;
 }
 
-export function pickWeighted<T>(
-  items: Weighted<T>[],
-  rng: () => number
-): T | null {
+export function pickWeighted<T>(items: Weighted<T>[], rng: () => number): T | null {
   const total = items.reduce((sum, entry) => sum + entry.weight, 0);
   if (items.length === 0 || total <= 0) return null;
   let ticket = rng() * total;
@@ -296,18 +238,12 @@ export function pickPrompt(
     /** Cards already asked this round; they come up only once others run out. */
     askedCardIds?: ReadonlySet<string>;
     now?: number;
-  } = {}
+  } = {},
 ): Prompt | null {
   const pool = narrowed(
-    candidates(
-      cards,
-      progress,
-      directionMode,
-      studyMode,
-      options.now ?? Date.now()
-    ),
+    candidates(cards, progress, directionMode, studyMode, options.now ?? Date.now()),
     options.avoidCardId,
-    options.askedCardIds ?? new Set()
+    options.askedCardIds ?? new Set(),
   );
   const picked = pickWeighted(pool, rng);
   if (!picked) return null;
@@ -320,10 +256,7 @@ export function pickPrompt(
     answer,
   };
   if (studyMode === 'choice') {
-    const wrong = uniqueWrongAnswers(
-      otherAnswers(cards, picked.card, picked.direction),
-      answer
-    );
+    const wrong = uniqueWrongAnswers(otherAnswers(cards, picked.card, picked.direction), answer);
     const chosen = shuffle(wrong, rng).slice(0, 2);
     if (chosen.length < 2) return null;
     next.choices = shuffle([answer, ...chosen], rng);

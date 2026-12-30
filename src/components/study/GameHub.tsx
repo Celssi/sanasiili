@@ -39,12 +39,5 @@ export function GameHub({
     onLevel,
   });
   if (!game) return null;
-  return (
-    <ProgressHub
-      {...game}
-      learnerName={learnerName}
-      onGoal={onGoal}
-      onReport={onReport}
-    />
-  );
+  return <ProgressHub {...game} learnerName={learnerName} onGoal={onGoal} onReport={onReport} />;
 }

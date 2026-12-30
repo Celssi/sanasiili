@@ -56,17 +56,13 @@ export function isEmail(value: string): boolean {
  * Checks the parent addresses a child typed. Returns the cleaned list, or a
  * Finnish message explaining what to fix.
  */
-export function checkParents(
-  values: string[],
-  self: string
-): { parents: string[] } | { error: string } {
+export function checkParents(values: string[], self: string): { parents: string[] } | { error: string } {
   const parents = [...new Set(values.map(normalizeEmail).filter(Boolean))];
-  if (parents.length === 0)
-    return { error: 'Anna vähintään yhden vanhemman sähköposti.' };
+  if (parents.length === 0) return { error: 'Anna vähintään yhden vanhemman sähköposti.' };
   if (parents.length > MAX_PARENTS) {
     return { error: `Vanhempia voi olla enintään ${MAX_PARENTS}.` };
   }
-  const invalid = parents.find(email => !isEmail(email));
+  const invalid = parents.find((email) => !isEmail(email));
   if (invalid) return { error: `Tarkista sähköposti ${invalid}.` };
   if (parents.includes(normalizeEmail(self))) {
     return { error: 'Et voi lisätä itseäsi vanhemmaksi.' };

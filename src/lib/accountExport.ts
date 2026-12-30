@@ -37,10 +37,7 @@ export function accountExportJson(payload: AccountExportPayload): string {
   return `${JSON.stringify(payload, null, 2)}\n`;
 }
 
-export function accountExportFilename(
-  email: string,
-  exportedAt = new Date()
-): string {
+export function accountExportFilename(email: string, exportedAt = new Date()): string {
   const day = exportedAt.toISOString().slice(0, 10);
   const safe = email.replace(/[^a-z0-9._-]+/gi, '-');
   return `sanasiili-${safe}-${day}.json`;

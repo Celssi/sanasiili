@@ -2,12 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { Button, HStack, Spinner, VStack } from '@chakra-ui/react';
-import {
-  deleteMaterial,
-  newPieceId,
-  recordAnswer,
-  saveMaterial,
-} from '@/lib/firestore';
+import { deleteMaterial, newPieceId, recordAnswer, saveMaterial } from '@/lib/firestore';
 import type { NameForms } from '@/lib/family';
 import { subjectsOf } from '@/lib/subjects';
 import { toaster } from '@/components/ui/toaster-instance';
@@ -29,7 +24,7 @@ const COMMON_SUBJECTS = ['Matematiikka', 'Ympäristöoppi'];
 
 function pick(materials: Material[], ids: string[]) {
   const wanted = new Set(ids);
-  return materials.filter(material => wanted.has(material.id));
+  return materials.filter((material) => wanted.has(material.id));
 }
 
 function announceEnd(summary: { correct: number; incorrect: number } | null) {
@@ -57,16 +52,14 @@ function EditMaterial({
   managed: NameForms | null;
   onDone: () => void;
 }) {
-  const material = materials.find(item => item.id === id) ?? null;
-  const subjects = [
-    ...new Set([...subjectsOf(materials), ...COMMON_SUBJECTS]),
-  ].sort((left, right) => left.localeCompare(right, 'fi'));
+  const material = materials.find((item) => item.id === id) ?? null;
+  const subjects = [...new Set([...subjectsOf(materials), ...COMMON_SUBJECTS])].sort((left, right) =>
+    left.localeCompare(right, 'fi'),
+  );
   const remove = () => {
     if (!material) return;
     if (!window.confirm(`Poistetaanko aineisto ${material.title}?`)) return;
-    deleteMaterial(material.id).then(onDone, () =>
-      toaster.error({ title: 'Poisto epäonnistui' })
-    );
+    deleteMaterial(material.id).then(onDone, () => toaster.error({ title: 'Poisto epäonnistui' }));
   };
   return (
     <MaterialEditor
@@ -76,7 +69,7 @@ function EditMaterial({
       ownerAllative={managed?.allative}
       newPieceId={newPieceId}
       onCancel={onDone}
-      onSave={async draft => {
+      onSave={async (draft) => {
         try {
           await saveMaterial({ id: material?.id, ...draft, owner, email });
           toaster.success({ title: 'Aineisto tallennettu' });
@@ -144,7 +137,7 @@ function MaterialDetail({
   }
 
   if (view.kind === 'stats') {
-    const material = materials.find(item => item.id === view.id);
+    const material = materials.find((item) => item.id === view.id);
     if (material) {
       return (
         <MaterialStats
@@ -152,11 +145,7 @@ function MaterialDetail({
           progress={progress}
           ownerGenitive={managed?.genitive}
           onBack={toList}
-          onPractice={
-            canPractice
-              ? () => navigate({ kind: 'setup', ids: [material.id] })
-              : undefined
-          }
+          onPractice={canPractice ? () => navigate({ kind: 'setup', ids: [material.id] }) : undefined}
         />
       );
     }
@@ -172,9 +161,7 @@ function MaterialDetail({
         onCount={setCount}
         onLevel={onLevel}
         onCancel={toList}
-        onStart={() =>
-          navigate({ kind: 'practice', ids: view.ids, count, level })
-        }
+        onStart={() => navigate({ kind: 'practice', ids: view.ids, count, level })}
       />
     );
   }
@@ -197,7 +184,7 @@ function MaterialDetail({
             level: view.level,
           })
         }
-        onExit={summary => {
+        onExit={(summary) => {
           announceEnd(summary);
           toList();
         }}
@@ -206,7 +193,7 @@ function MaterialDetail({
   }
 
   return (
-    <Button borderRadius="full" onClick={toList}>
+    <Button borderRadius='full' onClick={toList}>
       Takaisin
     </Button>
   );
@@ -250,7 +237,7 @@ export function MaterialScreens({
       ? startKind === 'stats'
         ? { kind: 'stats', id: startIds[0] }
         : { kind: 'setup', ids: startIds }
-      : { kind: 'list' }
+      : { kind: 'list' },
   );
   const [count, setCount] = useState(() => startCount ?? 10);
   // Parents add materials for themselves and for children they manage.
@@ -263,10 +250,10 @@ export function MaterialScreens({
   };
   if (materials === null) {
     return (
-      <VStack align="stretch">
+      <VStack align='stretch'>
         {switcher}
-        <HStack justify="center" py={16}>
-          <Spinner color="orange.solid" />
+        <HStack justify='center' py={16}>
+          <Spinner color='orange.solid' />
         </HStack>
       </VStack>
     );
@@ -294,7 +281,7 @@ export function MaterialScreens({
   }
 
   return (
-    <VStack align="stretch" gap={0}>
+    <VStack align='stretch' gap={0}>
       {switcher}
       <MaterialList
         materials={materials}
@@ -303,9 +290,9 @@ export function MaterialScreens({
         canAdd={canAdd}
         canPractice={canPractice}
         onCreate={() => navigate({ kind: 'edit', id: null })}
-        onEdit={id => navigate({ kind: 'edit', id })}
-        onStats={id => navigate({ kind: 'stats', id })}
-        onPractice={ids => navigate({ kind: 'setup', ids })}
+        onEdit={(id) => navigate({ kind: 'edit', id })}
+        onStats={(id) => navigate({ kind: 'stats', id })}
+        onPractice={(ids) => navigate({ kind: 'setup', ids })}
       />
     </VStack>
   );

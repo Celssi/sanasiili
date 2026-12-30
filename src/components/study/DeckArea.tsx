@@ -10,27 +10,15 @@ import { QuizSetup } from '@/components/QuizSetup';
 import { QuizSession } from '@/components/QuizSession';
 import { ApplySession } from '@/components/ApplySession';
 import { LevelPicker } from '@/components/LevelPicker';
-import {
-  announceEarlyEnd,
-  persistDeck,
-  removeDeck,
-} from '@/components/study/persistDeck';
+import { announceEarlyEnd, persistDeck, removeDeck } from '@/components/study/persistDeck';
 import type { ScreenProps } from '@/components/study/types';
 import type { Deck } from '@/types';
 
-function GuardianLevel({
-  name,
-  level,
-  onLevel,
-}: {
-  name: string;
-  level: number;
-  onLevel: (level: number) => void;
-}) {
+function GuardianLevel({ name, level, onLevel }: { name: string; level: number; onLevel: (level: number) => void }) {
   return (
     <Box>
-      <Text fontWeight="semibold">Lauseharjoitusten taso</Text>
-      <Text fontSize="sm" color="fg.muted" mb={3}>
+      <Text fontWeight='semibold'>Lauseharjoitusten taso</Text>
+      <Text fontSize='sm' color='fg.muted' mb={3}>
         {name} näkee tämän tason, kun hän aloittaa lauseharjoituksen.
       </Text>
       <LevelPicker level={level} onLevel={onLevel} />
@@ -64,15 +52,15 @@ function StudyScreens(props: ScreenProps) {
         onSubjectFilter={onSubjectFilter}
         onSelectedIds={onSelectedIds}
         onCreate={() => onView({ kind: 'edit', deckId: null })}
-        onEdit={deckId => onView({ kind: 'edit', deckId })}
-        onStats={deckId => onView({ kind: 'stats', deckId })}
-        onQuiz={deckIds => onView({ kind: 'setup', deckIds })}
+        onEdit={(deckId) => onView({ kind: 'edit', deckId })}
+        onStats={(deckId) => onView({ kind: 'stats', deckId })}
+        onQuiz={(deckIds) => onView({ kind: 'setup', deckIds })}
         onQuizSelected={() => onView({ kind: 'setup', deckIds: selectedIds })}
         owner={managed}
       />
     );
     return managed ? (
-      <VStack align="stretch" gap={8}>
+      <VStack align='stretch' gap={8}>
         {list}
         <GuardianLevel name={managed.name} level={level} onLevel={onLevel} />
       </VStack>
@@ -82,7 +70,7 @@ function StudyScreens(props: ScreenProps) {
   }
 
   if (view.kind === 'edit') {
-    const deck = decks.find(item => item.id === view.deckId) ?? null;
+    const deck = decks.find((item) => item.id === view.deckId) ?? null;
     return (
       <DeckEditor
         key={view.deckId ?? 'new'}
@@ -107,7 +95,7 @@ function StudyScreens(props: ScreenProps) {
             ? async () => {
                 const removed = await removeDeck(deck);
                 if (!removed) return;
-                onSelectedIds(selectedIds.filter(id => id !== deck.id));
+                onSelectedIds(selectedIds.filter((id) => id !== deck.id));
                 onView({ kind: 'list' });
               }
             : undefined
@@ -117,10 +105,10 @@ function StudyScreens(props: ScreenProps) {
   }
 
   if (view.kind === 'stats') {
-    const deck = decks.find(item => item.id === view.deckId);
+    const deck = decks.find((item) => item.id === view.deckId);
     if (!deck) {
       return (
-        <Button borderRadius="full" onClick={() => onView({ kind: 'list' })}>
+        <Button borderRadius='full' onClick={() => onView({ kind: 'list' })}>
           Takaisin
         </Button>
       );
@@ -131,11 +119,7 @@ function StudyScreens(props: ScreenProps) {
         progress={progress}
         onBack={() => onView({ kind: 'list' })}
         ownerGenitive={managed?.genitive}
-        onQuiz={
-          managed
-            ? undefined
-            : () => onView({ kind: 'setup', deckIds: [deck.id] })
-        }
+        onQuiz={managed ? undefined : () => onView({ kind: 'setup', deckIds: [deck.id] })}
       />
     );
   }
@@ -167,7 +151,7 @@ function PracticeScreens({
   if (managed) {
     // Parents never answer quizzes on their child's behalf.
     return (
-      <Button borderRadius="full" onClick={() => onView({ kind: 'list' })}>
+      <Button borderRadius='full' onClick={() => onView({ kind: 'list' })}>
         Takaisin
       </Button>
     );
@@ -208,7 +192,7 @@ function PracticeScreens({
                   mode,
                   length,
                   cardIds: view.cardIds,
-                }
+                },
           )
         }
       />
@@ -223,8 +207,8 @@ function PracticeScreens({
         language={view.language}
         count={view.count}
         level={view.level}
-        onResult={correct => onSentence(correct, view.level)}
-        onExit={summary => {
+        onResult={(correct) => onSentence(correct, view.level)}
+        onExit={(summary) => {
           announceEarlyEnd('Lauseet päättyivät', summary);
           onView({ kind: 'list' });
         }}
@@ -242,7 +226,7 @@ function PracticeScreens({
         length={view.length}
         progress={progress}
         cardIds={view.cardIds}
-        onExit={summary => {
+        onExit={(summary) => {
           announceEarlyEnd('Kysely päättyi', summary);
           onView({ kind: 'list' });
         }}
@@ -252,7 +236,7 @@ function PracticeScreens({
   }
 
   return (
-    <Button borderRadius="full" onClick={() => onView({ kind: 'list' })}>
+    <Button borderRadius='full' onClick={() => onView({ kind: 'list' })}>
       Takaisin
     </Button>
   );
@@ -270,8 +254,8 @@ export function DeckArea({
 }) {
   if (decks === null) {
     return (
-      <HStack justify="center" py={16}>
-        <Spinner color="orange.solid" />
+      <HStack justify='center' py={16}>
+        <Spinner color='orange.solid' />
       </HStack>
     );
   }

@@ -1,11 +1,6 @@
 /** A parent's weekly view of a child's practice. Pure, so it is testable. */
 
-import {
-  ACTIVE_DAY_ANSWERS,
-  emptyDay,
-  weekKeys,
-  type DayStats,
-} from './gamification.ts';
+import { ACTIVE_DAY_ANSWERS, emptyDay, weekKeys, type DayStats } from './gamification.ts';
 import { emptyStats, isDue } from './scheduling.ts';
 import type { CardProgress, Deck, Material } from '@/types';
 
@@ -18,11 +13,7 @@ export type WeekSummary = {
 
 const LABELS = ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su'];
 
-export function weekSummary(
-  days: Record<string, DayStats>,
-  now: Date,
-  todayKey: string
-): WeekSummary {
+export function weekSummary(days: Record<string, DayStats>, now: Date, todayKey: string): WeekSummary {
   const keys = weekKeys(now);
   const perDay = keys.map((key, index) => ({
     label: LABELS[index] ?? '',
@@ -40,17 +31,13 @@ export function weekSummary(
   return {
     answers,
     correct,
-    activeDays: perDay.filter(day => day.answers >= ACTIVE_DAY_ANSWERS).length,
+    activeDays: perDay.filter((day) => day.answers >= ACTIVE_DAY_ANSWERS).length,
     perDay,
   };
 }
 
 /** The same summary for the week before `now`. */
-export function previousWeek(
-  days: Record<string, DayStats>,
-  now: Date,
-  todayKey: string
-): WeekSummary {
+export function previousWeek(days: Record<string, DayStats>, now: Date, todayKey: string): WeekSummary {
   const earlier = new Date(now);
   earlier.setDate(earlier.getDate() - 7);
   return weekSummary(days, earlier, todayKey);
@@ -85,11 +72,7 @@ export function weakItems(input: {
       const stats = input.progress[card.id];
       const ab = stats?.ab ?? emptyStats();
       const ba = stats?.ba ?? emptyStats();
-      const known =
-        ab.streak >= 2 &&
-        ba.streak >= 2 &&
-        !isDue(ab, input.now) &&
-        !isDue(ba, input.now);
+      const known = ab.streak >= 2 && ba.streak >= 2 && !isDue(ab, input.now) && !isDue(ba, input.now);
       const incorrect = ab.incorrect + ba.incorrect;
       if (known || incorrect === 0) continue;
       items.push({
@@ -118,10 +101,7 @@ export function weakItems(input: {
     }
   }
   return items
-    .sort(
-      (left, right) =>
-        right.incorrect - left.incorrect || right.answered - left.answered
-    )
+    .sort((left, right) => right.incorrect - left.incorrect || right.answered - left.answered)
     .slice(0, input.limit);
 }
 

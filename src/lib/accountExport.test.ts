@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  accountExportFilename,
-  accountExportJson,
-  buildAccountExport,
-} from './accountExport.ts';
+import { accountExportFilename, accountExportJson, buildAccountExport } from './accountExport.ts';
 
 const account = {
   email: 'leevi@example.com',
@@ -40,7 +36,7 @@ test('JSON export ends with a newline', () => {
       decks: [],
       materials: [],
       progress: {},
-    })
+    }),
   );
   assert.equal(json.endsWith('\n'), true);
   assert.equal(JSON.parse(json).account.email, 'leevi@example.com');
@@ -48,10 +44,7 @@ test('JSON export ends with a newline', () => {
 
 test('filename keeps the email readable', () => {
   assert.equal(
-    accountExportFilename(
-      'leevi@example.com',
-      new Date('2026-12-23T10:00:00Z')
-    ),
-    'sanasiili-leevi-example.com-2026-12-23.json'
+    accountExportFilename('leevi@example.com', new Date('2026-12-23T10:00:00Z')),
+    'sanasiili-leevi-example.com-2026-12-23.json',
   );
 });

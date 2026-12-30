@@ -1,14 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import {
-  Box,
-  Button,
-  Container,
-  Heading,
-  Text,
-  VStack,
-} from '@chakra-ui/react';
+import { Box, Button, Container, Heading, Text, VStack } from '@chakra-ui/react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { subscribeAccount, type Account } from '@/lib/accounts';
@@ -27,14 +20,12 @@ export function AccountPage() {
 
   useEffect(() => {
     if (!email) return;
-    return subscribeAccount(email, setAccount, err =>
-      setError(err.message || 'Tilin lataus epäonnistui.')
-    );
+    return subscribeAccount(email, setAccount, (err) => setError(err.message || 'Tilin lataus epäonnistui.'));
   }, [email]);
 
   if (loading || (user && account === undefined)) {
     return (
-      <Box minH="100dvh" bg="bg.canvas" px={4} py={12}>
+      <Box minH='100dvh' bg='bg.canvas' px={4} py={12}>
         <Text>Ladataan tiliä...</Text>
       </Box>
     );
@@ -43,10 +34,10 @@ export function AccountPage() {
   if (!user?.email) return <LoginPage />;
   if (!account) {
     return (
-      <Box minH="100dvh" bg="bg.canvas" px={4} py={12}>
+      <Box minH='100dvh' bg='bg.canvas' px={4} py={12}>
         <Text>Viimeistele ensin tili etusivulla.</Text>
-        <Button asChild mt={4} borderRadius="full">
-          <Link href="/">Takaisin</Link>
+        <Button asChild mt={4} borderRadius='full'>
+          <Link href='/'>Takaisin</Link>
         </Button>
       </Box>
     );
@@ -85,14 +76,13 @@ export function AccountPage() {
         description: 'Omat listasi ja kirjautumisesi on poistettu.',
       });
     } catch (err) {
-      const code =
-        err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
+      const code = err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
       setError(
         code === 'auth/requires-recent-login'
           ? 'Kirjaudu uudelleen ja yritä poistoa heti sen jälkeen.'
           : err instanceof Error
             ? err.message
-            : 'Tilin poisto epäonnistui.'
+            : 'Tilin poisto epäonnistui.',
       );
       setConfirmDelete(false);
     } finally {
@@ -101,67 +91,61 @@ export function AccountPage() {
   };
 
   return (
-    <Box minH="100dvh" bg="bg.canvas" px={4} py={8}>
-      <Container maxW="lg">
-        <Button asChild variant="ghost" mb={6} borderRadius="full">
-          <Link href="/">Takaisin Sanasiiliin</Link>
+    <Box minH='100dvh' bg='bg.canvas' px={4} py={8}>
+      <Container maxW='lg'>
+        <Button asChild variant='ghost' mb={6} borderRadius='full'>
+          <Link href='/'>Takaisin Sanasiiliin</Link>
         </Button>
-        <VStack align="stretch" gap={6}>
+        <VStack align='stretch' gap={6}>
           <Box>
-            <Heading as="h1" size="2xl" mb={2}>
+            <Heading as='h1' size='2xl' mb={2}>
               Tili
             </Heading>
-            <Text color="fg.muted">
+            <Text color='fg.muted'>
               {account.name} · {account.email}
             </Text>
           </Box>
-          {error ? (
-            <Alert status="error" title={error} borderRadius="xl" />
-          ) : null}
-          <Box bg="bg.panel" borderRadius="2xl" p={5} borderWidth="1px">
-            <Heading as="h2" size="md" mb={2}>
+          {error ? <Alert status='error' title={error} borderRadius='xl' /> : null}
+          <Box bg='bg.panel' borderRadius='2xl' p={5} borderWidth='1px'>
+            <Heading as='h2' size='md' mb={2}>
               Vie tiedot
             </Heading>
-            <Text color="fg.muted" mb={4}>
+            <Text color='fg.muted' mb={4}>
               Lataa omat sanalistat, aineistot ja tulokset JSON-tiedostona.
             </Text>
             <Button
-              colorPalette="orange"
-              borderRadius="full"
+              colorPalette='orange'
+              borderRadius='full'
               loading={busy === 'export'}
               onClick={() => void handleExport()}
             >
               Vie JSON
             </Button>
           </Box>
-          <Box bg="bg.panel" borderRadius="2xl" p={5} borderWidth="1px">
-            <Heading as="h2" size="md" mb={2}>
+          <Box bg='bg.panel' borderRadius='2xl' p={5} borderWidth='1px'>
+            <Heading as='h2' size='md' mb={2}>
               Poista tili
             </Heading>
-            <Text color="fg.muted" mb={4}>
-              Poisto hävittää omat listasi, tuloksesi ja kirjautumisesi. Lapsen
-              listat eivät katoa, jos vanhempi poistaa vain oman tilinsä.
+            <Text color='fg.muted' mb={4}>
+              Poisto hävittää omat listasi, tuloksesi ja kirjautumisesi. Lapsen listat eivät katoa, jos vanhempi poistaa
+              vain oman tilinsä.
             </Text>
             {confirmDelete ? (
-              <Text mb={3} fontWeight="medium">
+              <Text mb={3} fontWeight='medium'>
                 Tätä ei voi perua. Vie tiedot ensin, jos tarvitset niitä.
               </Text>
             ) : null}
             <Button
-              colorPalette="red"
+              colorPalette='red'
               variant={confirmDelete ? 'solid' : 'outline'}
-              borderRadius="full"
+              borderRadius='full'
               loading={busy === 'delete'}
               onClick={() => void handleDelete()}
             >
               {confirmDelete ? 'Vahvista poisto' : 'Poista tili ja tiedot'}
             </Button>
           </Box>
-          <Button
-            variant="ghost"
-            borderRadius="full"
-            onClick={() => void signOut()}
-          >
+          <Button variant='ghost' borderRadius='full' onClick={() => void signOut()}>
             Kirjaudu ulos
           </Button>
         </VStack>

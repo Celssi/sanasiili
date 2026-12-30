@@ -16,9 +16,7 @@ if (!rules.includes('function isAuthenticated()')) {
 }
 
 if (rules.includes('function isAllowedUser()')) {
-  console.error(
-    'firestore.rules still has isAllowedUser(); Sanasiili no longer uses an email allow-list'
-  );
+  console.error('firestore.rules still has isAllowedUser(); Sanasiili no longer uses an email allow-list');
   process.exit(1);
 }
 

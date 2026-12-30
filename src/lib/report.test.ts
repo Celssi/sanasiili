@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { emptyDay } from './gamification.ts';
-import {
-  changeLabel,
-  previousWeek,
-  shortDate,
-  weakItems,
-  weekSummary,
-} from './report.ts';
+import { changeLabel, previousWeek, shortDate, weakItems, weekSummary } from './report.ts';
 
 const day = (answers: number, correct: number) => ({
   ...emptyDay(),
@@ -84,8 +78,8 @@ test('weakItems lists the most missed unknown items', () => {
     limit: 5,
   });
   assert.deepEqual(
-    items.map(item => item.id),
-    ['c1', 'p1']
+    items.map((item) => item.id),
+    ['c1', 'p1'],
   );
   assert.equal(items[0]?.text, 'rain = sade');
   assert.equal(items[0]?.incorrect, 4);

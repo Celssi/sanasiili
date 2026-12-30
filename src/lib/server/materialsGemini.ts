@@ -11,11 +11,7 @@ import {
   type Question,
 } from '@/lib/materials';
 import type { Piece } from '@/types';
-import {
-  GEMINI_VISION_MODEL,
-  generateJson,
-  GeminiUnavailable,
-} from '@/lib/server/gemini';
+import { GEMINI_VISION_MODEL, generateJson, GeminiUnavailable } from '@/lib/server/gemini';
 
 function schoolLevel(levelId: number) {
   const level = levelById(levelId);
@@ -40,7 +36,7 @@ const AnalysisSchema = z.object({
       kind: z.enum(['fact', 'concept', 'skill']),
       text: z.string(),
       example: z.string(),
-    })
+    }),
   ),
 });
 
@@ -60,7 +56,7 @@ export async function analyzePages(input: {
       {
         role: 'user',
         parts: [
-          ...input.images.map(image => ({
+          ...input.images.map((image) => ({
             inlineData: { mimeType: image.mediaType, data: image.data },
           })),
           {
@@ -73,12 +69,12 @@ export async function analyzePages(input: {
   return {
     summary: parsed.summary.trim(),
     pieces: parsed.pieces
-      .map(piece => ({
+      .map((piece) => ({
         kind: piece.kind,
         text: piece.text.trim(),
         example: piece.kind === 'skill' ? piece.example.trim() : '',
       }))
-      .filter(piece => piece.text),
+      .filter((piece) => piece.text),
   };
 }
 
@@ -106,7 +102,7 @@ const QuestionSchema = z.object({
       numberAnswer: z.number(),
       unit: z.string(),
       explanation: z.string(),
-    })
+    }),
   ),
 });
 
@@ -119,8 +115,8 @@ export function toQuestion(raw: RawQuestion): Question | null {
   if (!prompt) return null;
   switch (raw.type) {
     case 'choice': {
-      const options = raw.options.map(option => option.trim()).filter(Boolean);
-      const unique = new Set(options.map(option => option.toLowerCase()));
+      const options = raw.options.map((option) => option.trim()).filter(Boolean);
+      const unique = new Set(options.map((option) => option.toLowerCase()));
       if (options.length < 3 || unique.size !== options.length) return null;
       if (!Number.isInteger(raw.answerIndex)) return null;
       if (raw.answerIndex < 0 || raw.answerIndex >= options.length) return null;
@@ -169,12 +165,8 @@ export function toQuestion(raw: RawQuestion): Question | null {
   }
 }
 
-export async function makeQuestions(input: {
-  pieces: Piece[];
-  subject: string;
-  level: number;
-}): Promise<Question[]> {
-  const lines = input.pieces.map(piece =>
+export async function makeQuestions(input: { pieces: Piece[]; subject: string; level: number }): Promise<Question[]> {
+  const lines = input.pieces.map((piece) =>
     JSON.stringify({
       pieceId: piece.id,
       kind: piece.kind,
@@ -184,7 +176,7 @@ export async function makeQuestions(input: {
       ...(piece.kind === 'skill'
         ? { theme: randomTheme(Math.random) }
         : { focus: questionFocus(piece.kind, Math.random) }),
-    })
+    }),
   );
   const parsed = await generateJson({
     system: QUESTION_SYSTEM,
@@ -193,18 +185,14 @@ export async function makeQuestions(input: {
     maxOutputTokens: 16000,
     contents: `Oppiaine: ${input.subject}\nOppilaan taso: ${schoolLevel(input.level)}\n\nTietopalat ja pyydetty kysymystyyppi, yksi riviä kohden:\n${lines.join('\n')}`,
   });
-  const known = new Set(input.pieces.map(piece => piece.id));
+  const known = new Set(input.pieces.map((piece) => piece.id));
   const seen = new Set<string>();
-  return parsed.questions.flatMap(raw => {
+  return parsed.questions.flatMap((raw) => {
     if (!known.has(raw.pieceId) || seen.has(raw.pieceId)) return [];
     const question = toQuestion(raw);
     if (!question) return [];
     seen.add(raw.pieceId);
-    return [
-      question.type === 'choice'
-        ? shuffleChoice(question, Math.random)
-        : question,
-    ];
+    return [question.type === 'choice' ? shuffleChoice(question, Math.random) : question];
   });
 }
 

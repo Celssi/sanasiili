@@ -25,7 +25,7 @@ const SentencesSchema = z.object({
       cardId: z.string(),
       sentence: z.string(),
       translation: z.string(),
-    })
+    }),
   ),
 });
 
@@ -38,16 +38,16 @@ const GradeSchema = z.object({
 /** One sentence per word, in the language asked for each word. */
 export async function makeSentences(
   words: (ApplyWord & { language: 'fi' | 'foreign' })[],
-  levelId: number
+  levelId: number,
 ): Promise<{ items: ApplyItem[]; foreignTranslative: string }> {
   const list = words
-    .map(word =>
+    .map((word) =>
       JSON.stringify({
         cardId: word.cardId,
         a: word.a,
         b: word.b,
         language: word.language,
-      })
+      }),
     )
     .join('\n');
   const parsed = await generateJson({
@@ -57,8 +57,8 @@ export async function makeSentences(
     maxOutputTokens: 8000,
     contents: `Taso: ${levelById(levelId).label} (${levelById(levelId).school}). ${levelById(levelId).sentences}\n\nKortit, yksi riviä kohden:\n${list}\n\nPalauta vieraan kielen nimi translatiivissa (esim. englanniksi) sekä jokaiselle kortille sen cardId, lause ja käännös.`,
   });
-  const byId = new Map(parsed.items.map(item => [item.cardId, item]));
-  const items = words.flatMap(word => {
+  const byId = new Map(parsed.items.map((item) => [item.cardId, item]));
+  const items = words.flatMap((word) => {
     const item = byId.get(word.cardId);
     if (!item?.sentence.trim() || !item.translation.trim()) return [];
     return [
@@ -76,11 +76,7 @@ export async function makeSentences(
   return { items, foreignTranslative: foreign || 'vieraalle kielelle' };
 }
 
-export async function gradeAnswer(
-  item: ApplyItem,
-  answer: string,
-  levelId: number
-): Promise<ApplyGrade> {
+export async function gradeAnswer(item: ApplyItem, answer: string, levelId: number): Promise<ApplyGrade> {
   const parsed = await generateJson({
     system: GRADE_SYSTEM,
     schema: GradeSchema,

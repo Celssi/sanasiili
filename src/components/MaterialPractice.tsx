@@ -1,17 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import {
-  Box,
-  Button,
-  HStack,
-  Input,
-  SimpleGrid,
-  Spinner,
-  Text,
-  Textarea,
-  VStack,
-} from '@chakra-ui/react';
+import { Box, Button, HStack, Input, SimpleGrid, Spinner, Text, Textarea, VStack } from '@chakra-ui/react';
 import { LuCheck, LuPlay, LuSparkles, LuX } from 'react-icons/lu';
 import {
   formatNumber,
@@ -24,12 +14,7 @@ import {
 import { fetchQuestions, gradeShort } from '@/lib/materialsClient';
 import { shuffle } from '@/lib/scheduling';
 import { levelById } from '@/lib/levels';
-import {
-  ActionBar,
-  PageHeader,
-  Panel,
-  ProgressBar,
-} from '@/components/ui/layout';
+import { ActionBar, PageHeader, Panel, ProgressBar } from '@/components/ui/layout';
 import { LevelPicker } from '@/components/LevelPicker';
 import { RoundSummary, type Counts } from '@/components/RoundSummary';
 import type { Material, Piece, ProgressMap } from '@/types';
@@ -83,40 +68,35 @@ export function MaterialSetup({
   onStart: () => void;
   onCancel: () => void;
 }) {
-  const pieceCount = materials.reduce(
-    (sum, material) => sum + material.pieces.length,
-    0
-  );
+  const pieceCount = materials.reduce((sum, material) => sum + material.pieces.length, 0);
   const names =
-    materials.length <= 2
-      ? materials.map(material => material.title).join(', ')
-      : `${materials.length} aineistoa`;
+    materials.length <= 2 ? materials.map((material) => material.title).join(', ') : `${materials.length} aineistoa`;
   return (
-    <VStack align="stretch" gap={6}>
+    <VStack align='stretch' gap={6}>
       <PageHeader
-        title="Harjoittele"
+        title='Harjoittele'
         subtitle={`${names} · ${pieceCount} tietopalaa`}
         onBack={onCancel}
-        backLabel="Aineistot"
+        backLabel='Aineistot'
       />
       <Box>
         <Text
-          fontSize="xs"
-          fontWeight="semibold"
-          color="fg.muted"
-          textTransform="uppercase"
-          letterSpacing="0.06em"
+          fontSize='xs'
+          fontWeight='semibold'
+          color='fg.muted'
+          textTransform='uppercase'
+          letterSpacing='0.06em'
           mb={2.5}
         >
           Kysymyksiä
         </Text>
-        <HStack gap={2} flexWrap="wrap">
-          {PRACTICE_COUNTS.map(value => (
+        <HStack gap={2} flexWrap='wrap'>
+          {PRACTICE_COUNTS.map((value) => (
             <Button
               key={value}
-              size="sm"
-              borderRadius="full"
-              minH="40px"
+              size='sm'
+              borderRadius='full'
+              minH='40px'
               px={4}
               variant={value === count ? 'solid' : 'outline'}
               colorPalette={value === count ? 'orange' : 'gray'}
@@ -129,18 +109,18 @@ export function MaterialSetup({
           ))}
         </HStack>
         {pieceCount < count ? (
-          <Text fontSize="sm" color="fg.muted" mt={2}>
+          <Text fontSize='sm' color='fg.muted' mt={2}>
             Tietopaloja on {pieceCount}, joten kysymyksiä tulee {pieceCount}.
           </Text>
         ) : null}
       </Box>
       <Box>
         <Text
-          fontSize="xs"
-          fontWeight="semibold"
-          color="fg.muted"
-          textTransform="uppercase"
-          letterSpacing="0.06em"
+          fontSize='xs'
+          fontWeight='semibold'
+          color='fg.muted'
+          textTransform='uppercase'
+          letterSpacing='0.06em'
           mb={2.5}
         >
           Taso
@@ -149,10 +129,10 @@ export function MaterialSetup({
       </Box>
       <ActionBar>
         <Button
-          colorPalette="orange"
-          borderRadius="full"
-          size="lg"
-          minH="52px"
+          colorPalette='orange'
+          borderRadius='full'
+          size='lg'
+          minH='52px'
           w={{ base: 'full', sm: 'auto' }}
           px={8}
           disabled={pieceCount === 0}
@@ -180,31 +160,25 @@ function ChoiceInput({
   onPick: (index: number) => void;
 }) {
   return (
-    <VStack align="stretch" gap={2}>
+    <VStack align='stretch' gap={2}>
       {question.options.map((option, index) => {
         const isAnswer = locked && index === question.answerIndex;
         const isWrong = locked && index === picked && !isAnswer;
         return (
           <Button
             key={option}
-            variant="outline"
-            h="auto"
-            minH="56px"
+            variant='outline'
+            h='auto'
+            minH='56px'
             py={3}
             px={4}
-            borderRadius="xl"
-            justifyContent="flex-start"
-            textAlign="left"
-            whiteSpace="normal"
+            borderRadius='xl'
+            justifyContent='flex-start'
+            textAlign='left'
+            whiteSpace='normal'
             bg={isAnswer ? 'green.subtle' : isWrong ? 'red.subtle' : 'bg.panel'}
-            borderColor={
-              isAnswer
-                ? 'green.solid'
-                : isWrong
-                  ? 'red.solid'
-                  : 'border.emphasized'
-            }
-            color="fg"
+            borderColor={isAnswer ? 'green.solid' : isWrong ? 'red.solid' : 'border.emphasized'}
+            color='fg'
             disabled={locked && !isAnswer && !isWrong}
             onClick={() => {
               if (!locked) onPick(index);
@@ -231,25 +205,19 @@ function TrueFalseInput({
 }) {
   return (
     <SimpleGrid columns={2} gap={2}>
-      {[true, false].map(value => {
+      {[true, false].map((value) => {
         const isAnswer = locked && value === question.answer;
         const isWrong = locked && value === picked && !isAnswer;
         return (
           <Button
             key={String(value)}
-            variant="outline"
-            minH="56px"
-            borderRadius="xl"
-            fontSize="md"
+            variant='outline'
+            minH='56px'
+            borderRadius='xl'
+            fontSize='md'
             bg={isAnswer ? 'green.subtle' : isWrong ? 'red.subtle' : 'bg.panel'}
-            borderColor={
-              isAnswer
-                ? 'green.solid'
-                : isWrong
-                  ? 'red.solid'
-                  : 'border.emphasized'
-            }
-            color="fg"
+            borderColor={isAnswer ? 'green.solid' : isWrong ? 'red.solid' : 'border.emphasized'}
+            color='fg'
             onClick={() => {
               if (!locked) onPick(value);
             }}
@@ -280,10 +248,10 @@ function TextInput({
   const isNumber = question.type === 'number';
   return (
     <VStack
-      as="form"
-      align="stretch"
+      as='form'
+      align='stretch'
       gap={2}
-      onSubmit={event => {
+      onSubmit={(event) => {
         event.preventDefault();
         if (!locked && draft.trim()) onSubmit();
       }}
@@ -292,20 +260,19 @@ function TextInput({
         <HStack gap={2}>
           <Input
             value={draft}
-            onChange={event => onDraft(event.target.value)}
-            inputMode="decimal"
-            placeholder="Vastaus"
-            aria-label="Vastaus"
+            onChange={(event) => onDraft(event.target.value)}
+            inputMode='decimal'
+            placeholder='Vastaus'
+            aria-label='Vastaus'
             readOnly={locked}
-            autoFocus
-            autoComplete="off"
-            bg="bg.panel"
-            borderRadius="xl"
-            size="lg"
-            fontSize="xl"
+            autoComplete='off'
+            bg='bg.panel'
+            borderRadius='xl'
+            size='lg'
+            fontSize='xl'
           />
           {question.unit ? (
-            <Text color="fg.muted" flexShrink={0}>
+            <Text color='fg.muted' flexShrink={0}>
               {question.unit}
             </Text>
           ) : null}
@@ -313,33 +280,32 @@ function TextInput({
       ) : (
         <Textarea
           value={draft}
-          onChange={event => onDraft(event.target.value)}
-          onKeyDown={event => {
+          onChange={(event) => onDraft(event.target.value)}
+          onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey) {
               event.preventDefault();
               if (!locked && draft.trim()) onSubmit();
             }
           }}
-          placeholder="Kirjoita vastaus"
-          aria-label="Vastaus"
+          placeholder='Kirjoita vastaus'
+          aria-label='Vastaus'
           readOnly={locked}
-          autoFocus
           autoresize
           rows={2}
           maxLength={600}
-          bg="bg.panel"
-          borderRadius="xl"
-          fontSize="lg"
+          bg='bg.panel'
+          borderRadius='xl'
+          fontSize='lg'
         />
       )}
       {locked ? null : (
         <Button
-          type="submit"
-          colorPalette="orange"
-          borderRadius="full"
-          minH="52px"
+          type='submit'
+          colorPalette='orange'
+          borderRadius='full'
+          minH='52px'
           loading={busy}
-          loadingText="Gemini arvioi"
+          loadingText='Gemini arvioi'
           disabled={!draft.trim()}
         >
           Tarkista
@@ -349,39 +315,33 @@ function TextInput({
   );
 }
 
-function OutcomePanel({
-  question,
-  outcome,
-}: {
-  question: Question;
-  outcome: Outcome;
-}) {
+function OutcomePanel({ question, outcome }: { question: Question; outcome: Outcome }) {
   const tone = outcome.correct ? 'green' : 'red';
   return (
     <Box
       bg={`${tone}.subtle`}
-      borderWidth="1px"
+      borderWidth='1px'
       borderColor={`${tone}.muted`}
-      borderRadius="2xl"
+      borderRadius='2xl'
       px={4}
       py={3.5}
-      role="status"
+      role='status'
     >
-      <HStack gap={2} color={`${tone}.fg`} fontWeight="semibold" mb={1}>
+      <HStack gap={2} color={`${tone}.fg`} fontWeight='semibold' mb={1}>
         {outcome.correct ? <LuCheck /> : <LuX />}
         <Text>{outcome.correct ? 'Oikein!' : 'Ei ihan'}</Text>
       </HStack>
       {outcome.feedback ? <Text>{outcome.feedback}</Text> : null}
       {outcome.correct && question.type !== 'short' ? null : (
         <>
-          <Text fontSize="sm" color="fg.muted" mt={2}>
+          <Text fontSize='sm' color='fg.muted' mt={2}>
             {question.type === 'short' ? 'Mallivastaus' : 'Oikea vastaus'}
           </Text>
-          <Text fontWeight="medium">{correctAnswer(question)}</Text>
+          <Text fontWeight='medium'>{correctAnswer(question)}</Text>
         </>
       )}
       {question.explanation ? (
-        <Text fontSize="sm" color="fg.muted" mt={2}>
+        <Text fontSize='sm' color='fg.muted' mt={2}>
           {question.explanation}
         </Text>
       ) : null}
@@ -404,13 +364,13 @@ function LoadingOrError({
 }) {
   if (load.state === 'loading') {
     return (
-      <VStack align="stretch" gap={5} maxW="xl" mx="auto" w="full">
-        <PageHeader title="Harjoittele" onBack={onExit} backLabel="Lopeta" />
-        <Panel px={6} py={12} textAlign="center">
+      <VStack align='stretch' gap={5} maxW='xl' mx='auto' w='full'>
+        <PageHeader title='Harjoittele' onBack={onExit} backLabel='Lopeta' />
+        <Panel px={6} py={12} textAlign='center'>
           <VStack gap={3}>
-            <Spinner color="orange.solid" size="lg" />
-            <Text fontWeight="semibold">Gemini keksii kysymyksiä</Text>
-            <Text color="fg.muted" fontSize="sm">
+            <Spinner color='orange.solid' size='lg' />
+            <Text fontWeight='semibold'>Gemini keksii kysymyksiä</Text>
+            <Text color='fg.muted' fontSize='sm'>
               {pieceCount} kysymystä tasolla {levelById(level).label}.
             </Text>
           </VStack>
@@ -419,21 +379,9 @@ function LoadingOrError({
     );
   }
   return (
-    <VStack align="stretch" gap={5} maxW="xl" mx="auto" w="full">
-      <PageHeader
-        title="Kysymyksiä ei saatu"
-        subtitle={load.message}
-        onBack={onExit}
-        backLabel="Aineistot"
-      />
-      <Button
-        colorPalette="orange"
-        borderRadius="full"
-        minH="52px"
-        alignSelf="flex-start"
-        px={8}
-        onClick={onRetry}
-      >
+    <VStack align='stretch' gap={5} maxW='xl' mx='auto' w='full'>
+      <PageHeader title='Kysymyksiä ei saatu' subtitle={load.message} onBack={onExit} backLabel='Aineistot' />
+      <Button colorPalette='orange' borderRadius='full' minH='52px' alignSelf='flex-start' px={8} onClick={onRetry}>
         Yritä uudelleen
       </Button>
     </VStack>
@@ -465,7 +413,7 @@ function AnswerArea({
         question={question}
         picked={typeof picked === 'number' ? picked : null}
         locked={locked || busy}
-        onPick={choice => onPick(choice, choice === question.answerIndex)}
+        onPick={(choice) => onPick(choice, choice === question.answerIndex)}
       />
     );
   }
@@ -475,7 +423,7 @@ function AnswerArea({
         question={question}
         picked={typeof picked === 'boolean' ? picked : null}
         locked={locked || busy}
-        onPick={value => onPick(value, value === question.answer)}
+        onPick={(value) => onPick(value, value === question.answer)}
       />
     );
   }
@@ -493,22 +441,13 @@ function AnswerArea({
 
 // ----- Session -----
 
-type Load =
-  | { state: 'loading' }
-  | { state: 'error'; message: string }
-  | { state: 'ready'; questions: Question[] };
+type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; questions: Question[] };
 
 /** Asks Gemini for questions, one request per subject, then mixes them. */
-async function loadQuestions(
-  pieces: PieceInfo[],
-  level: number
-): Promise<Question[]> {
+async function loadQuestions(pieces: PieceInfo[], level: number): Promise<Question[]> {
   const bySubject = new Map<string, PieceInfo[]>();
   for (const piece of pieces) {
-    bySubject.set(piece.subject, [
-      ...(bySubject.get(piece.subject) ?? []),
-      piece,
-    ]);
+    bySubject.set(piece.subject, [...(bySubject.get(piece.subject) ?? []), piece]);
   }
   const batches = await Promise.all(
     [...bySubject].map(([subject, group]) =>
@@ -521,12 +460,12 @@ async function loadQuestions(
           text,
           example,
         })),
-      })
-    )
+      }),
+    ),
   );
   return shuffle(
-    batches.flatMap(batch => batch.questions),
-    Math.random
+    batches.flatMap((batch) => batch.questions),
+    Math.random,
   );
 }
 
@@ -544,7 +483,7 @@ export function MaterialSession(props: {
       key={round}
       {...props}
       onRestart={() => {
-        setRound(current => current + 1);
+        setRound((current) => current + 1);
         window.scrollTo({ top: 0 });
       }}
     />
@@ -569,20 +508,21 @@ function MaterialRound({
   onRestart: () => void;
 }) {
   // Pieces are drawn once per round, weighted toward weak and fading ones.
+  // oxlint-disable-next-line react/hook-use-state -- pieces are drawn once per round; setter unused by design
   const [pieces] = useState<PieceInfo[]>(() =>
     pickPieces(
-      materials.flatMap(material =>
-        material.pieces.map(piece => ({
+      materials.flatMap((material) =>
+        material.pieces.map((piece) => ({
           ...piece,
           materialId: material.id,
           subject: material.subject,
-        }))
+        })),
       ),
       progress,
       count,
       Date.now(),
-      Math.random
-    )
+      Math.random,
+    ),
   );
   const [attempt, setAttempt] = useState(0);
   const [load, setLoad] = useState<Load>({ state: 'loading' });
@@ -594,23 +534,21 @@ function MaterialRound({
   const [actionError, setActionError] = useState<string | null>(null);
   const [counts, setCounts] = useState<Counts>({ correct: 0, incorrect: 0 });
   const [finished, setFinished] = useState(false);
-  const missed = useRef<{ key: string; prompt: string; answer: string }[]>([]);
+  const [missed, setMissed] = useState<{ key: string; prompt: string; answer: string }[]>([]);
   const nextRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let active = true;
     loadQuestions(pieces, level).then(
-      questions => {
+      (questions) => {
         if (!active) return;
         setLoad(
-          questions.length > 0
-            ? { state: 'ready', questions }
-            : { state: 'error', message: 'Kysymyksiä ei syntynyt.' }
+          questions.length > 0 ? { state: 'ready', questions } : { state: 'error', message: 'Kysymyksiä ei syntynyt.' },
         );
       },
       (error: unknown) => {
         if (active) setLoad({ state: 'error', message: errorText(error) });
-      }
+      },
     );
     return () => {
       active = false;
@@ -630,7 +568,7 @@ function MaterialRound({
         onExit={() => onExit(null)}
         onRetry={() => {
           setLoad({ state: 'loading' });
-          setAttempt(current => current + 1);
+          setAttempt((current) => current + 1);
         }}
       />
     );
@@ -638,14 +576,14 @@ function MaterialRound({
 
   const questions = load.questions;
   const question = questions[index];
-  const piece = pieces.find(item => item.id === question?.pieceId);
+  const piece = pieces.find((item) => item.id === question?.pieceId);
 
   if (finished || !question || !piece) {
     return (
       <RoundSummary
-        title="Harjoitus valmis"
+        title='Harjoitus valmis'
         counts={counts}
-        missed={missed.current}
+        missed={missed}
         onRestart={onRestart}
         onDone={() => onExit(null)}
       />
@@ -655,19 +593,19 @@ function MaterialRound({
   const settle = async (result: Outcome) => {
     await onGrade(piece, result.correct);
     setOutcome(result);
-    setCounts(current => ({
+    setCounts((current) => ({
       correct: current.correct + (result.correct ? 1 : 0),
       incorrect: current.incorrect + (result.correct ? 0 : 1),
     }));
     if (!result.correct) {
-      missed.current = [
-        ...missed.current,
+      setMissed((current) => [
+        ...current,
         {
           key: question.pieceId,
           prompt: question.prompt,
           answer: correctAnswer(question),
         },
-      ];
+      ]);
     }
   };
 
@@ -719,43 +657,43 @@ function MaterialRound({
   const locked = outcome !== null;
 
   return (
-    <VStack align="stretch" gap={4} maxW="xl" mx="auto" w="full">
-      <HStack justify="space-between" gap={3}>
+    <VStack align='stretch' gap={4} maxW='xl' mx='auto' w='full'>
+      <HStack justify='space-between' gap={3}>
         <Button
-          variant="ghost"
-          size="sm"
-          borderRadius="full"
+          variant='ghost'
+          size='sm'
+          borderRadius='full'
           ml={-3}
-          color="fg.muted"
+          color='fg.muted'
           onClick={() => onExit(answered > 0 ? counts : null)}
         >
           <LuX />
           Lopeta
         </Button>
-        <Text fontSize="sm" color="fg.muted" fontVariantNumeric="tabular-nums">
+        <Text fontSize='sm' color='fg.muted' fontVariantNumeric='tabular-nums'>
           {counts.correct} oikein · {counts.incorrect} väärin
         </Text>
       </HStack>
       <Box>
-        <HStack justify="space-between" fontSize="sm" mb={1.5}>
-          <Text color="fg.muted">Kysymys</Text>
-          <Text fontWeight="medium" fontVariantNumeric="tabular-nums">
+        <HStack justify='space-between' fontSize='sm' mb={1.5}>
+          <Text color='fg.muted'>Kysymys</Text>
+          <Text fontWeight='medium' fontVariantNumeric='tabular-nums'>
             {index + 1}/{questions.length}
           </Text>
         </HStack>
         <ProgressBar value={answered} max={questions.length} />
       </Box>
-      <Panel px={{ base: 5, md: 7 }} py={{ base: 6, md: 8 }} shadow="raised">
-        <HStack gap={1.5} color="orange.fg" fontSize="sm" fontWeight="medium">
+      <Panel px={{ base: 5, md: 7 }} py={{ base: 6, md: 8 }} shadow='raised'>
+        <HStack gap={1.5} color='orange.fg' fontSize='sm' fontWeight='medium'>
           <LuSparkles />
           <Text>{TYPE_LABELS[question.type]}</Text>
         </HStack>
         <Text
           fontSize={{ base: 'xl', md: '2xl' }}
-          fontWeight="semibold"
-          lineHeight="1.35"
+          fontWeight='semibold'
+          lineHeight='1.35'
           mt={3}
-          overflowWrap="anywhere"
+          overflowWrap='anywhere'
         >
           {question.prompt}
         </Text>
@@ -774,20 +712,13 @@ function MaterialRound({
         onSubmitText={() => void submitText()}
       />
       {actionError ? (
-        <Text role="alert" color="red.fg" fontSize="sm">
+        <Text role='alert' color='red.fg' fontSize='sm'>
           {actionError}
         </Text>
       ) : null}
       {outcome ? <OutcomePanel question={question} outcome={outcome} /> : null}
       {outcome ? (
-        <Button
-          ref={nextRef}
-          colorPalette="orange"
-          borderRadius="full"
-          minH="56px"
-          fontSize="md"
-          onClick={next}
-        >
+        <Button ref={nextRef} colorPalette='orange' borderRadius='full' minH='56px' fontSize='md' onClick={next}>
           {index + 1 >= questions.length ? 'Katso tulokset' : 'Seuraava'}
         </Button>
       ) : null}

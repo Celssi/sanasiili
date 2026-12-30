@@ -1,10 +1,5 @@
 import { parseShortGradeRequest } from '@/lib/materials';
-import {
-  badRequest,
-  registeredUser,
-  unauthorized,
-  upstreamError,
-} from '@/lib/server/auth';
+import { badRequest, registeredUser, unauthorized, upstreamError } from '@/lib/server/auth';
 import { gradeShortAnswer } from '@/lib/server/materialsGemini';
 
 export async function POST(request: Request) {
@@ -14,10 +9,6 @@ export async function POST(request: Request) {
   try {
     return Response.json(await gradeShortAnswer(body));
   } catch (error) {
-    return upstreamError(
-      'Short answer grading failed',
-      error,
-      'Arviointi ei onnistunut. Yritä uudelleen.'
-    );
+    return upstreamError('Short answer grading failed', error, 'Arviointi ei onnistunut. Yritä uudelleen.');
   }
 }

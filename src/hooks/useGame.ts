@@ -17,11 +17,7 @@ import { SENTENCE_LEVELS } from '@/lib/levels';
 import { saveAchievements } from '@/lib/firestore';
 import { useNow } from '@/hooks/useNow';
 import type { LearnerData } from '@/hooks/useLearnerData';
-import type {
-  HubBadge,
-  HubSuggestion,
-  HubTask,
-} from '@/components/ProgressHub';
+import type { HubBadge, HubSuggestion, HubTask } from '@/components/ProgressHub';
 
 type ListTotals = {
   id: string;
@@ -33,14 +29,14 @@ type ListTotals = {
 };
 
 function listTotals(data: LearnerData, now: number): ListTotals[] {
-  const decks = (data.decks ?? []).map(deck => ({
+  const decks = (data.decks ?? []).map((deck) => ({
     id: deck.id,
     title: deck.name,
     kind: 'deck' as const,
     total: deck.cards.length,
     ...deckTotals(deck.cards, data.progress, now),
   }));
-  const materials = (data.materials ?? []).map(material => ({
+  const materials = (data.materials ?? []).map((material) => ({
     id: material.id,
     title: material.title,
     kind: 'material' as const,
@@ -79,17 +75,14 @@ export function useGame(input: {
   const earnedNow = newlyEarned(lists, data.achievements.badges);
   const earned = new Set([...data.achievements.badges, ...earnedNow]);
 
-  const recordNeeded =
-    isOwn &&
-    loaded &&
-    (known > data.achievements.bestKnown || earnedNow.length > 0);
+  const recordNeeded = isOwn && loaded && (known > data.achievements.bestKnown || earnedNow.length > 0);
   useEffect(() => {
     if (!recordNeeded) return;
     void saveAchievements({
       email: data.owner,
       bestKnown,
       newBadges: earnedNow,
-    }).catch(err => console.warn('Achievements not saved', err));
+    }).catch((err) => console.warn('Achievements not saved', err));
     // Saves only when a record changes; the lists themselves are derived.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recordNeeded, bestKnown, earnedNow.join(','), data.owner]);
@@ -102,14 +95,11 @@ export function useGame(input: {
   const suggestion: HubSuggestion | null = raw
     ? {
         ...raw,
-        onAccept:
-          !isOwn || !input.levelLocked
-            ? () => input.onLevel(raw.next)
-            : undefined,
+        onAccept: !isOwn || !input.levelLocked ? () => input.onLevel(raw.next) : undefined,
       }
     : null;
 
-  const badges: HubBadge[] = lists.map(list => ({
+  const badges: HubBadge[] = lists.map((list) => ({
     id: list.id,
     title: list.title,
     state: badgeState({
@@ -118,25 +108,18 @@ export function useGame(input: {
       total: list.total,
       due: list.due,
     }),
-    onPolish: input.onPolish
-      ? () => input.onPolish?.(list.kind, list.id)
-      : undefined,
+    onPolish: input.onPolish ? () => input.onPolish?.(list.kind, list.id) : undefined,
   }));
 
   const tasks: HubTask[] = dailyTasks({
     today: data.days[dayKey(today)] ?? emptyDay(),
     dueNow: due,
-    hasCards: lists.some(list => list.kind === 'deck' && list.total > 0),
-    hasMaterials: lists.some(
-      list => list.kind === 'material' && list.total > 0
-    ),
+    hasCards: lists.some((list) => list.kind === 'deck' && list.total > 0),
+    hasMaterials: lists.some((list) => list.kind === 'material' && list.total > 0),
     dateKey: dayKey(today),
-  }).map(item => ({
+  }).map((item) => ({
     ...item,
-    onOpen:
-      !item.done && input.onTask
-        ? () => input.onTask?.(item.id, item.target)
-        : undefined,
+    onOpen: !item.done && input.onTask ? () => input.onTask?.(item.id, item.target) : undefined,
   }));
 
   return {

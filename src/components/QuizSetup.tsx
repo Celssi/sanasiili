@@ -1,15 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import {
-  Box,
-  Button,
-  Flex,
-  HStack,
-  SimpleGrid,
-  Text,
-  VStack,
-} from '@chakra-ui/react';
+import { Box, Button, Flex, HStack, SimpleGrid, Text, VStack } from '@chakra-ui/react';
 import {
   LuArrowLeftRight,
   LuArrowRight,
@@ -24,12 +16,7 @@ import {
 } from 'react-icons/lu';
 import { choiceAvailable, type StudyCard } from '@/lib/scheduling';
 import { ActionBar, PageHeader } from '@/components/ui/layout';
-import {
-  COUNT_OPTIONS,
-  DEFAULT_COUNT,
-  DEFAULT_MINUTES,
-  TIME_OPTIONS,
-} from '@/lib/session';
+import { COUNT_OPTIONS, DEFAULT_COUNT, DEFAULT_MINUTES, TIME_OPTIONS } from '@/lib/session';
 import { APPLY_COUNTS, type SentenceLanguage } from '@/lib/application';
 import { LevelPicker } from '@/components/LevelPicker';
 import type { Deck, DirectionMode, SessionLength, SetupMode } from '@/types';
@@ -92,13 +79,13 @@ function ValueChips({
   onPick: (value: number) => void;
 }) {
   return (
-    <HStack gap={2} flexWrap="wrap" role="group" aria-label={label}>
-      {values.map(value => (
+    <HStack gap={2} flexWrap='wrap' role='group' aria-label={label}>
+      {values.map((value) => (
         <Button
           key={value}
-          size="sm"
-          borderRadius="full"
-          minH="40px"
+          size='sm'
+          borderRadius='full'
+          minH='40px'
           px={4}
           variant={value === active ? 'solid' : 'outline'}
           colorPalette={value === active ? 'orange' : 'gray'}
@@ -123,9 +110,9 @@ function LengthPicker({
   onLength: (length: SessionLength) => void;
 }) {
   return (
-    <VStack align="stretch" gap={3}>
+    <VStack align='stretch' gap={3}>
       <SimpleGrid columns={{ base: 1, sm: 3 }} gap={2}>
-        {LENGTHS.map(item => (
+        {LENGTHS.map((item) => (
           <OptionButton
             key={item.kind}
             active={length.kind === item.kind}
@@ -133,20 +120,20 @@ function LengthPicker({
               if (length.kind !== item.kind) onLength(lengthOf(item.kind));
             }}
           >
-            <HStack gap={3} w="full" minW={0} align="flex-start">
+            <HStack gap={3} w='full' minW={0} align='flex-start'>
               <Box
-                color="orange.fg"
-                fontSize="lg"
+                color='orange.fg'
+                fontSize='lg'
                 flexShrink={0}
                 display={{ base: 'flex', sm: 'none', md: 'flex' }}
-                alignItems="center"
-                h="24px"
+                alignItems='center'
+                h='24px'
               >
                 {item.icon}
               </Box>
               <Box minW={0}>
-                <Text fontWeight="semibold">{item.label}</Text>
-                <Text fontSize="sm" color="fg.muted" fontWeight="normal">
+                <Text fontWeight='semibold'>{item.label}</Text>
+                <Text fontSize='sm' color='fg.muted' fontWeight='normal'>
                   {item.hint}
                 </Text>
               </Box>
@@ -155,16 +142,16 @@ function LengthPicker({
         ))}
       </SimpleGrid>
       {length.kind === 'count' ? (
-        <VStack align="stretch" gap={2}>
+        <VStack align='stretch' gap={2}>
           <ValueChips
             values={COUNT_OPTIONS}
             active={length.count}
-            unit="sanaa"
-            label="Sanojen määrä"
-            onPick={count => onLength({ kind: 'count', count })}
+            unit='sanaa'
+            label='Sanojen määrä'
+            onPick={(count) => onLength({ kind: 'count', count })}
           />
           {cardCount > 0 && cardCount < length.count ? (
-            <Text fontSize="sm" color="fg.muted">
+            <Text fontSize='sm' color='fg.muted'>
               Kortteja on {cardCount}, joten osa kysytään uudelleen.
             </Text>
           ) : null}
@@ -174,9 +161,9 @@ function LengthPicker({
         <ValueChips
           values={TIME_OPTIONS}
           active={length.minutes}
-          unit="min"
-          label="Kyselyn kesto"
-          onPick={minutes => onLength({ kind: 'time', minutes })}
+          unit='min'
+          label='Kyselyn kesto'
+          onPick={(minutes) => onLength({ kind: 'time', minutes })}
         />
       ) : null}
     </VStack>
@@ -239,15 +226,15 @@ function ApplyOptions({
       <Box>
         <SectionLabel>Lauseen kieli</SectionLabel>
         <SimpleGrid columns={{ base: 1, sm: 3 }} gap={2}>
-          {SENTENCE_LANGUAGES.map(item => (
+          {SENTENCE_LANGUAGES.map((item) => (
             <OptionButton
               key={item.id}
               active={apply.language === item.id}
               onClick={() => onApply({ ...apply, language: item.id })}
             >
               <Box minW={0}>
-                <Text fontWeight="semibold">{item.label}</Text>
-                <Text fontSize="sm" color="fg.muted" fontWeight="normal">
+                <Text fontWeight='semibold'>{item.label}</Text>
+                <Text fontSize='sm' color='fg.muted' fontWeight='normal'>
                   {item.hint}
                 </Text>
               </Box>
@@ -257,16 +244,16 @@ function ApplyOptions({
       </Box>
       <Box>
         <SectionLabel>Sanoja</SectionLabel>
-        <VStack align="stretch" gap={2}>
+        <VStack align='stretch' gap={2}>
           <ValueChips
             values={APPLY_COUNTS}
             active={apply.count}
-            unit="sanaa"
-            label="Sanojen määrä"
-            onPick={count => onApply({ ...apply, count })}
+            unit='sanaa'
+            label='Sanojen määrä'
+            onPick={(count) => onApply({ ...apply, count })}
           />
           {cardCount > 0 && cardCount < apply.count ? (
-            <Text fontSize="sm" color="fg.muted">
+            <Text fontSize='sm' color='fg.muted'>
               Kortteja on {cardCount}, joten lauseita tulee {cardCount}.
             </Text>
           ) : null}
@@ -279,40 +266,32 @@ function ApplyOptions({
 function selectionSummary(selected: Deck[], cardCount: number): string {
   if (selected.length === 0) return 'Valitse vähintään yksi kokonaisuus.';
   if (selected.length <= 2) {
-    return `${selected.map(deck => deck.name).join(', ')} · ${cardCount} korttia`;
+    return `${selected.map((deck) => deck.name).join(', ')} · ${cardCount} korttia`;
   }
-  const subjects = new Set(selected.map(deck => deck.subject));
+  const subjects = new Set(selected.map((deck) => deck.subject));
   const [only] = subjects;
   const prefix = subjects.size === 1 && only ? `${only} · ` : '';
   return `${prefix}${selected.length} listaa · ${cardCount} korttia`;
 }
 
-function OptionButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
+function OptionButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <Button
-      variant="outline"
+      variant='outline'
       onClick={onClick}
       aria-pressed={active}
-      h="auto"
-      minH="56px"
+      h='auto'
+      minH='56px'
       py={3}
       px={4}
-      borderRadius="xl"
-      whiteSpace="normal"
-      justifyContent="flex-start"
-      textAlign="left"
+      borderRadius='xl'
+      whiteSpace='normal'
+      justifyContent='flex-start'
+      textAlign='left'
       bg={active ? 'orange.subtle' : 'bg.panel'}
       borderColor={active ? 'orange.solid' : 'border.emphasized'}
       borderWidth={active ? '2px' : '1px'}
-      color="fg"
+      color='fg'
       _hover={{ bg: active ? 'orange.subtle' : 'bg.subtle' }}
     >
       {children}
@@ -323,11 +302,11 @@ function OptionButton({
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
     <Text
-      fontSize="xs"
-      fontWeight="semibold"
-      color="fg.muted"
-      textTransform="uppercase"
-      letterSpacing="0.06em"
+      fontSize='xs'
+      fontWeight='semibold'
+      color='fg.muted'
+      textTransform='uppercase'
+      letterSpacing='0.06em'
       mb={2.5}
     >
       {children}
@@ -379,12 +358,10 @@ export function QuizSetup({
   onCancel: () => void;
 }) {
   const selectedIdSet = new Set(selectedIds);
-  const selected = decks.filter(deck => selectedIdSet.has(deck.id));
+  const selected = decks.filter((deck) => selectedIdSet.has(deck.id));
   const wanted = cardIds?.length ? new Set(cardIds) : null;
-  const cards: StudyCard[] = selected.flatMap(deck =>
-    deck.cards
-      .filter(card => !wanted || wanted.has(card.id))
-      .map(card => ({ ...card, deckId: deck.id }))
+  const cards: StudyCard[] = selected.flatMap((deck) =>
+    deck.cards.filter((card) => !wanted || wanted.has(card.id)).map((card) => ({ ...card, deckId: deck.id })),
   );
   const choiceOk = mode !== 'choice' || choiceAvailable(cards, direction);
   const canStart = cards.length > 0 && choiceOk;
@@ -412,9 +389,9 @@ export function QuizSetup({
   ];
 
   return (
-    <VStack align="stretch" gap={6}>
+    <VStack align='stretch' gap={6}>
       <PageHeader
-        title="Kysely"
+        title='Kysely'
         subtitle={
           wanted && restrictedLabel
             ? `${restrictedLabel} · ${selectionSummary(selected, cards.length)}`
@@ -425,33 +402,29 @@ export function QuizSetup({
       <Box>
         <SectionLabel>Tapa</SectionLabel>
         <SimpleGrid columns={{ base: 1, sm: 2, md: 4 }} gap={2}>
-          {MODES.map(item => (
-            <OptionButton
-              key={item.id}
-              active={mode === item.id}
-              onClick={() => onMode(item.id)}
-            >
+          {MODES.map((item) => (
+            <OptionButton key={item.id} active={mode === item.id} onClick={() => onMode(item.id)}>
               <Flex
                 direction={{ base: 'row', sm: 'column' }}
                 align={{ base: 'center', sm: 'flex-start' }}
                 gap={3}
-                w="full"
+                w='full'
               >
                 <Flex
-                  boxSize="40px"
+                  boxSize='40px'
                   flexShrink={0}
-                  borderRadius="lg"
+                  borderRadius='lg'
                   bg={mode === item.id ? 'orange.muted' : 'bg.subtle'}
-                  color="orange.fg"
-                  align="center"
-                  justify="center"
-                  fontSize="lg"
+                  color='orange.fg'
+                  align='center'
+                  justify='center'
+                  fontSize='lg'
                 >
                   {item.icon}
                 </Flex>
                 <Box>
-                  <Text fontWeight="semibold">{item.label}</Text>
-                  <Text fontSize="sm" color="fg.muted" fontWeight="normal">
+                  <Text fontWeight='semibold'>{item.label}</Text>
+                  <Text fontSize='sm' color='fg.muted' fontWeight='normal'>
                     {item.hint}
                   </Text>
                 </Box>
@@ -474,35 +447,21 @@ export function QuizSetup({
           <Box>
             <SectionLabel>Suunta</SectionLabel>
             <SimpleGrid columns={{ base: 1, sm: 3 }} gap={2}>
-              {directions.map(item => (
-                <OptionButton
-                  key={item.id}
-                  active={direction === item.id}
-                  onClick={() => onDirection(item.id)}
-                >
-                  <HStack gap={3} w="full" minW={0}>
+              {directions.map((item) => (
+                <OptionButton key={item.id} active={direction === item.id} onClick={() => onDirection(item.id)}>
+                  <HStack gap={3} w='full' minW={0}>
                     <Box
-                      color="orange.fg"
-                      fontSize="lg"
+                      color='orange.fg'
+                      fontSize='lg'
                       flexShrink={0}
                       display={{ base: 'flex', sm: 'none', md: 'flex' }}
-                      alignItems="center"
+                      alignItems='center'
                     >
-                      {item.id === 'mixed' ? (
-                        <LuArrowLeftRight />
-                      ) : (
-                        <LuArrowRight />
-                      )}
+                      {item.id === 'mixed' ? <LuArrowLeftRight /> : <LuArrowRight />}
                     </Box>
                     <Box minW={0}>
-                      <Text fontWeight="semibold">{item.label}</Text>
-                      <Text
-                        fontSize="sm"
-                        color="fg.muted"
-                        fontWeight="normal"
-                        lineClamp={2}
-                        overflowWrap="anywhere"
-                      >
+                      <Text fontWeight='semibold'>{item.label}</Text>
+                      <Text fontSize='sm' color='fg.muted' fontWeight='normal' lineClamp={2} overflowWrap='anywhere'>
                         {item.example}
                       </Text>
                     </Box>
@@ -513,34 +472,21 @@ export function QuizSetup({
           </Box>
           <Box>
             <SectionLabel>Pituus</SectionLabel>
-            <LengthPicker
-              length={length}
-              cardCount={cards.length}
-              onLength={onLength}
-            />
+            <LengthPicker length={length} cardCount={cards.length} onLength={onLength} />
           </Box>
         </>
       )}
       {mode === 'choice' && !choiceOk && cards.length > 0 && (
-        <Text
-          role="alert"
-          color="red.fg"
-          bg="red.subtle"
-          borderRadius="xl"
-          px={4}
-          py={3}
-          fontSize="sm"
-        >
-          Monivalinta tarvitsee vähintään kolme korttia, joista löytyy kaksi
-          erilaista väärää vastausta.
+        <Text role='alert' color='red.fg' bg='red.subtle' borderRadius='xl' px={4} py={3} fontSize='sm'>
+          Monivalinta tarvitsee vähintään kolme korttia, joista löytyy kaksi erilaista väärää vastausta.
         </Text>
       )}
       <ActionBar>
         <Button
-          colorPalette="orange"
-          borderRadius="full"
-          size="lg"
-          minH="52px"
+          colorPalette='orange'
+          borderRadius='full'
+          size='lg'
+          minH='52px'
           w={{ base: 'full', sm: 'auto' }}
           px={8}
           disabled={!canStart}

@@ -1,11 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  languagesFor,
-  parseGradeRequest,
-  parseSentenceRequest,
-  sampleWords,
-} from './application.ts';
+import { languagesFor, parseGradeRequest, parseSentenceRequest, sampleWords } from './application.ts';
 
 test('sampleWords picks distinct cards up to the count', () => {
   const cards = ['a', 'b', 'c', 'd'];
@@ -29,7 +24,7 @@ test('request parsers reject bad input', () => {
       words: [{ cardId: '1', a: 'cat' }],
       language: 'fi',
     }),
-    null
+    null,
   );
   assert.deepEqual(
     parseSentenceRequest({
@@ -40,7 +35,7 @@ test('request parsers reject bad input', () => {
       words: [{ cardId: '1', a: 'cat', b: 'kissa' }],
       language: 'mixed',
       level: 1,
-    }
+    },
   );
   const item = {
     cardId: '1',
@@ -51,8 +46,5 @@ test('request parsers reject bad input', () => {
     b: 'kissa',
   };
   assert.equal(parseGradeRequest({ item, answer: '   ' }), null);
-  assert.equal(
-    parseGradeRequest({ item, answer: ' The cat sleeps ' })?.answer,
-    'The cat sleeps'
-  );
+  assert.equal(parseGradeRequest({ item, answer: ' The cat sleeps ' })?.answer, 'The cat sleeps');
 });

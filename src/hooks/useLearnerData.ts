@@ -11,11 +11,7 @@ import {
   type LearnerSettings,
 } from '@/lib/firestore';
 import { DEFAULT_LEVEL } from '@/lib/levels';
-import {
-  DEFAULT_WEEKLY_GOAL,
-  type Achievements,
-  type DayStats,
-} from '@/lib/gamification';
+import { DEFAULT_WEEKLY_GOAL, type Achievements, type DayStats } from '@/lib/gamification';
 import type { Deck, Material, ProgressMap } from '@/types';
 
 /** Days of activity loaded: this week plus enough for level-ups. */
@@ -54,56 +50,29 @@ export function useLearnerData(owner: string) {
   const current = data.owner === owner ? data : empty(owner);
 
   const update = (patch: Partial<LearnerData>) =>
-    setData(previous => ({
+    setData((previous) => ({
       ...(previous.owner === owner ? previous : empty(owner)),
       ...patch,
     }));
 
   useEffect(() => {
     const merge = (patch: Partial<LearnerData>) =>
-      setData(previous => ({
+      setData((previous) => ({
         ...(previous.owner === owner ? previous : empty(owner)),
         ...patch,
       }));
-    const fail = (message: string) => (err: Error) =>
-      merge({ error: err.message || message });
+    const fail = (message: string) => (err: Error) => merge({ error: err.message || message });
     // Optional extras only log on failure; the defaults keep working.
-    const warn = (what: string) => (err: Error) =>
-      console.warn(`${what} unavailable`, err);
+    const warn = (what: string) => (err: Error) => console.warn(`${what} unavailable`, err);
     const stops = [
-      subscribeDecks(
-        owner,
-        decks => merge({ decks }),
-        fail('Listojen lataus epäonnistui.')
-      ),
-      subscribeMaterials(
-        owner,
-        materials => merge({ materials }),
-        fail('Aineistojen lataus epäonnistui.')
-      ),
-      subscribeProgress(
-        owner,
-        progress => merge({ progress }),
-        fail('Tilastojen lataus epäonnistui.')
-      ),
-      subscribeDays(
-        owner,
-        ACTIVITY_DAYS,
-        days => merge({ days }),
-        warn('Activity')
-      ),
-      subscribeAchievements(
-        owner,
-        achievements => merge({ achievements }),
-        warn('Achievements')
-      ),
-      subscribeSettings(
-        owner,
-        settings => merge({ settings }),
-        warn('Settings')
-      ),
+      subscribeDecks(owner, (decks) => merge({ decks }), fail('Listojen lataus epäonnistui.')),
+      subscribeMaterials(owner, (materials) => merge({ materials }), fail('Aineistojen lataus epäonnistui.')),
+      subscribeProgress(owner, (progress) => merge({ progress }), fail('Tilastojen lataus epäonnistui.')),
+      subscribeDays(owner, ACTIVITY_DAYS, (days) => merge({ days }), warn('Activity')),
+      subscribeAchievements(owner, (achievements) => merge({ achievements }), warn('Achievements')),
+      subscribeSettings(owner, (settings) => merge({ settings }), warn('Settings')),
     ];
-    return () => stops.forEach(stop => stop());
+    return () => stops.forEach((stop) => stop());
   }, [owner]);
 
   return {

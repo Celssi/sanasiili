@@ -28,11 +28,9 @@ export async function consumeAnalyzeSlot(email: string): Promise<void> {
   }
   const date = helsinkiDateFormatter.format(new Date());
   const db = getFirestore();
-  const ref = db
-    .collection('sanasiiliGeminiUsage')
-    .doc(usageDocId(email, date));
+  const ref = db.collection('sanasiiliGeminiUsage').doc(usageDocId(email, date));
 
-  await db.runTransaction(async tx => {
+  await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const used = snap.exists ? Number(snap.data()?.analyzeCount ?? 0) : 0;
     if (used >= ANALYZE_DAILY_LIMIT) {
@@ -46,7 +44,7 @@ export async function consumeAnalyzeSlot(email: string): Promise<void> {
         analyzeCount: used + 1,
         updatedAt: FieldValue.serverTimestamp(),
       },
-      { merge: true }
+      { merge: true },
     );
   });
 }

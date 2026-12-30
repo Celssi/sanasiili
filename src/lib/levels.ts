@@ -70,15 +70,9 @@ export const SENTENCE_LEVELS: SentenceLevel[] = [
 export const DEFAULT_LEVEL = 1;
 
 export function levelById(id: number): SentenceLevel {
-  return (
-    SENTENCE_LEVELS.find(level => level.id === id) ??
-    (SENTENCE_LEVELS[0] as SentenceLevel)
-  );
+  return SENTENCE_LEVELS.find((level) => level.id === id) ?? SENTENCE_LEVELS[0];
 }
 
 export function isLevelId(value: unknown): value is number {
-  return (
-    typeof value === 'number' &&
-    SENTENCE_LEVELS.some(level => level.id === value)
-  );
+  return typeof value === 'number' && SENTENCE_LEVELS.some((level) => level.id === value);
 }

@@ -50,13 +50,13 @@ export function parseDeckText(text: string): {
 }
 
 export function serializeCards(cards: Card[]): string {
-  return cards.map(card => `${card.a};${card.b}`).join('\n');
+  return cards.map((card) => `${card.a};${card.b}`).join('\n');
 }
 
 export function reconcileCards(
   existing: Card[],
   text: string,
-  newId: () => string
+  newId: () => string,
 ): { cards: Card[]; issues: ParseIssue[] } {
   const { rows, issues } = parseDeckText(text);
   const pool = new Map<string, Card[]>();
@@ -68,7 +68,7 @@ export function reconcileCards(
     pool.set(key, list);
   }
 
-  const cards = rows.map(row => {
+  const cards = rows.map((row) => {
     const key = cardKey(row.a, row.b);
     const list = pool.get(key);
     const reused = list?.shift();

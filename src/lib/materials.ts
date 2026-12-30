@@ -112,19 +112,14 @@ export function evaluateExpression(source: string): number | null {
   }
 
   const result = sum();
-  return result !== null && index === text.length && Number.isFinite(result)
-    ? result
-    : null;
+  return result !== null && index === text.length && Number.isFinite(result) ? result : null;
 }
 
 /** Reads a typed number such as "12,5", "−3" or "40 cm". */
 export function parseNumberAnswer(text: string): number | null {
   const match = /^[\s]*([-−–]?\s*\d[\d\s]*(?:[.,]\d+)?)/.exec(text);
   if (!match?.[1]) return null;
-  const cleaned = match[1]
-    .replace(/[−–]/g, '-')
-    .replace(/\s+/g, '')
-    .replace(',', '.');
+  const cleaned = match[1].replace(/[−–]/g, '-').replace(/\s+/g, '').replace(',', '.');
   const value = Number(cleaned);
   return Number.isFinite(value) ? value : null;
 }
@@ -147,10 +142,7 @@ export function pieceStats(progress: CardProgress | undefined): DirectionStats {
   return progress?.ab ?? emptyStats();
 }
 
-export function pieceState(
-  progress: CardProgress | undefined,
-  now: number
-): PieceState {
+export function pieceState(progress: CardProgress | undefined, now: number): PieceState {
   const stats = pieceStats(progress);
   if (isDue(stats, now)) return 'due';
   if (stats.streak >= 2) return 'known';
@@ -160,7 +152,7 @@ export function pieceState(
 export function materialTotals(
   pieces: { id: string }[],
   progress: Record<string, CardProgress>,
-  now: number
+  now: number,
 ): { known: number; due: number; correct: number; incorrect: number } {
   let known = 0;
   let due = 0;
@@ -185,17 +177,17 @@ export function pickPieces<T extends { id: string }>(
   progress: Record<string, CardProgress>,
   count: number,
   now: number,
-  rng: () => number
+  rng: () => number,
 ): T[] {
   const left = [...pieces];
   const picked: T[] = [];
   while (picked.length < count && left.length > 0) {
     const choice = pickWeighted(
-      left.map(item => ({
+      left.map((item) => ({
         item,
         weight: weightFor(progress[item.id]?.ab, now),
       })),
-      rng
+      rng,
     );
     if (!choice) break;
     picked.push(choice);
@@ -214,27 +206,20 @@ export function suggestedType(kind: PieceKind): QuestionType {
 
 const FOCUS_BY_KIND: Record<Exclude<PieceKind, 'skill'>, string[]> = {
   fact: ['tärkein asia', 'tärkein asia', 'syy tai seuraus'],
-  concept: [
-    'merkitys',
-    'merkitys',
-    'esimerkki',
-    'ero tai yhteys toiseen asiaan',
-  ],
+  concept: ['merkitys', 'merkitys', 'esimerkki', 'ero tai yhteys toiseen asiaan'],
 };
 
 /** What to ask about a piece this time, so rounds vary without made-up stories. */
 export function questionFocus(kind: PieceKind, rng: () => number): string {
   if (kind === 'skill') return 'laskutehtävä';
   const options = FOCUS_BY_KIND[kind];
-  return (
-    options[Math.floor(rng() * options.length)] ?? options[0] ?? 'merkitys'
-  );
+  return options[Math.floor(rng() * options.length)] ?? options[0] ?? 'merkitys';
 }
 
 /** Moves the right option to a random place, as the model tends to put it first. */
 export function shuffleChoice(
   question: Extract<Question, { type: 'choice' }>,
-  rng: () => number
+  rng: () => number,
 ): Extract<Question, { type: 'choice' }> {
   const order = question.options.map((option, index) => ({ option, index }));
   for (let index = order.length - 1; index > 0; index -= 1) {
@@ -247,8 +232,8 @@ export function shuffleChoice(
   }
   return {
     ...question,
-    options: order.map(item => item.option),
-    answerIndex: order.findIndex(item => item.index === question.answerIndex),
+    options: order.map((item) => item.option),
+    answerIndex: order.findIndex((item) => item.index === question.answerIndex),
   };
 }
 
@@ -279,9 +264,7 @@ export function randomTheme(rng: () => number): string {
 // ----- Request parsing -----
 
 function isText(value: unknown, max: number): value is string {
-  return (
-    typeof value === 'string' && value.trim() !== '' && value.length <= max
-  );
+  return typeof value === 'string' && value.trim() !== '' && value.length <= max;
 }
 
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -348,7 +331,7 @@ export function parseQuestionRequest(body: unknown): {
   if (!Array.isArray(pieces) || pieces.length === 0) return null;
   if (pieces.length > MAX_QUESTION_PIECES) return null;
   const parsed = pieces.map(parsePiece);
-  if (parsed.some(piece => piece === null)) return null;
+  if (parsed.some((piece) => piece === null)) return null;
   return {
     pieces: parsed as Piece[],
     subject: subject.trim(),
@@ -365,10 +348,7 @@ export function parseShortGradeRequest(body: unknown): {
   level: number;
 } | null {
   if (!body || typeof body !== 'object') return null;
-  const { prompt, reference, piece, answer, subject, level } = body as Record<
-    string,
-    unknown
-  >;
+  const { prompt, reference, piece, answer, subject, level } = body as Record<string, unknown>;
   if (
     !isText(prompt, 600) ||
     !isText(reference, 600) ||
